@@ -23,7 +23,10 @@ function provider() {
       id: "night",
       baseUrl: cfg.llmBaseUrl,
       model: cfg.llmModel,
-      ...(cfg.llmApiKey ? { apiKey: cfg.llmApiKey } : {})
+      ...(cfg.llmApiKey ? { apiKey: cfg.llmApiKey } : {}),
+      // OpenCode Go refuses a request without a session id: it cannot route it. One id per
+      // process keeps a whole night on one session.
+      defaultHeaders: { "x-opencode-session": `kiln-night-${process.pid}` }
     });
   }
   return createProviderFromModel(cfg.llmModel);
