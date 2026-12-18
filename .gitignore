@@ -1,0 +1,13 @@
+node_modules/
+.env
+coverage/
+.sonar/
+.scannerwork/
+
+# Runtime artifacts: keep the folders, ignore their contents.
+runs/*
+!runs/.gitkeep
+state/*
+!state/.gitkeep
+digests/*
+!digests/.gitkeep

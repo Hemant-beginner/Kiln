@@ -1,0 +1,20 @@
+{
+  "name": "omega-agent-team",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Two cooperating Omega agents with crash-safe progress and timestamped run logs",
+  "scripts": {
+    "start": "node src/index.js",
+    "resume": "node src/index.js --resume",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.4.2",
+    "@future-agi/omega-memory": "^1.4.2",
+    "@future-agi/omega-sdk": "^1.4.2"
+  },
+  "devDependencies": {
+    "sonar-scanner": "^3.1.0"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "night-shift-crew",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.mjs",
+    "verify": "node scripts/verify-run.mjs",
+    "audit": "node scripts/target-audit.mjs",
+    "drill": "node scripts/gate-drill.mjs",
+    "report-check": "node scripts/verify-report.mjs",
+    "test": "node scripts/fix-checks.mjs",
+    "self-test": "bash scripts/self-test.sh"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.0.1"
+  }
+}

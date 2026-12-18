@@ -1,0 +1,98 @@
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { cfg, paths, requireEnv } from "./config.mjs";
+import { log } from "./log.mjs";
+import { loadState, saveState } from "./state.mjs";
+import { resumeRound, runRound } from "./round.mjs";
+import { writeMorningReport } from "./report.mjs";
+
+requireEnv(["SONAR_TOKEN", "SONAR_PROJECT"]);
+mkdirSync(paths.orders, { recursive: true });
+mkdirSync(paths.checkpoints, { recursive: true });
+
+const state = loadState();
+
+if (state.startedAt === null) {
+  rmSync(paths.checkpoints, { recursive: true, force: true });
+  mkdirSync(paths.checkpoints, { recursive: true });
+  state.startedAt = new Date().toISOString();
+  state.until = new Date(Date.now() + cfg.runHours * 3600_000).toISOString();
+  saveState(state);
+  log("run.started", { until: state.until, hours: cfg.runHours, model: cfg.llmModel, sleepMs: cfg.roundSleepMs, checks: cfg.checkCmds.join(";") });
+} else {
+  log("run.resumed", { startedAt: state.startedAt, until: state.until });
+}
+
+const until = Date.parse(state.until);
+
+const roundIdOf = (index) => `r${String(index).padStart(2, "0")}`;
+const doneMarker = (roundId) => join(paths.checkpoints, `${roundId}.done`);
+
+// The first round with no completion marker: either it never started, or it started and
+// the process died inside it, which is the round to resume. A finished round is never
+// entered again, however many times the process restarts.
+function nextRoundIndex() {
+  for (let index = 1; index <= cfg.maxRounds; index += 1) {
+    if (!existsSync(doneMarker(roundIdOf(index)))) return index;
+  }
+  return cfg.maxRounds + 1;
+}
+
+const firstIndex = nextRoundIndex();
+if (firstIndex > 1) log("run.next", { first: roundIdOf(firstIndex), finishedBefore: firstIndex - 1 });
+
+let stopReason = "ceiling";
+for (let index = firstIndex; index <= cfg.maxRounds; index += 1) {
+  if (Date.now() >= until) {
+    stopReason = "window";
+    break;
+  }
+  const roundId = roundIdOf(index);
+  const checkpointPath = join(paths.checkpoints, `${roundId}.json`);
+  log("round.start", { round: roundId });
+  let failure = null;
+  try {
+    const result = existsSync(checkpointPath) ? await resumeRound(roundId) : await runRound(roundId);
+    // Omega reports a failed workflow as a returned result, not a thrown error, with
+    // the reason inside result.output.error. Read it, or a quiet night looks like a crash.
+    if (result.status === "succeeded") {
+      log("round.end", { round: roundId, status: result.status, output: String(result.output ?? "").slice(0, 200) });
+    } else {
+      failure = String(result.output?.error ?? result.error ?? `the round ended ${result.status}`);
+    }
+  } catch (error) {
+    failure = String(error.message ?? error);
+  }
+  if (failure !== null) {
+    // Nothing to do is not a failure: the Scout said no work tonight, or the order
+    // was for an earlier round. Either way the night carries on and the log says so.
+    if (/no work order on disk|not this one/.test(failure)) {
+      log("round.quiet", { round: roundId, reason: failure.slice(0, 160) });
+      log("round.summary", { line: `${Number(roundId.slice(1))}. ${new Date().toTimeString().slice(0, 5)} triage nothing left to fix tonight, no commit` });
+    } else {
+      log("round.failed", { round: roundId, error: failure.slice(0, 300) });
+    }
+  }
+  // The round is finished whether it worked or failed. Mark it, so no restart re-enters it.
+  writeFileSync(doneMarker(roundId), `${new Date().toISOString()}\n`);
+  if (process.env.RUN_ONCE === "1") {
+    stopReason = "once";
+    break;
+  }
+  const remaining = until - Date.now();
+  if (remaining <= 0) {
+    stopReason = "window";
+    break;
+  }
+  const wait = Math.min(cfg.roundSleepMs, remaining);
+  log("round.sleep", { round: roundId, ms: wait });
+  await new Promise((resolve) => setTimeout(resolve, wait));
+}
+
+const nextIndex = nextRoundIndex();
+if (stopReason === "window") {
+  log("run.ended", { until: state.until, rounds: readdirSync(paths.checkpoints).filter((name) => name.endsWith(".json")).length, status: "completed" });
+} else {
+  log("run.paused", { reason: stopReason === "once" ? "RUN_ONCE" : "round ceiling", next: nextIndex <= cfg.maxRounds ? roundIdOf(nextIndex) : "none" });
+}
+writeMorningReport();

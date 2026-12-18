@@ -1,0 +1,94 @@
+# Night Shift: a crew that fixes SonarQube issues overnight
+
+Fork of `[FILL IN: owner/repo]` at `d9dabd4e48579e6f8122c7eb53eddd29085ec98d` (the upstream commit in `.fork-point`). Everything in `crew/`, and every fix commit, was written during Night Shift, 17 to 23 December 2026.
+
+## What it does
+
+Three Omega agents work the SonarQube issue list while I sleep:
+
+1. **Scout** applies the crew's refusal policy to every open issue, writes a refusal record for each one it declines, then picks one issue it will attempt.
+2. **Fixer** hands that issue to Tirion, headless, so Tirion writes the fix. Then it judges the change itself (one file, no test edits, no dependency changes, no removed exports) and runs the repository's own checks.
+3. **Gatekeeper** waits for SonarQube to analyze the commit, re-reads the quality gate, checks whether the issue closed, and keeps the commit or reverts it.
+
+The quality gate is the decision point, not a report at the end: nothing stays on `main` unless the gate still passes after it.
+
+## What it refuses, and why
+
+The policy is code, in `crew/src/policy.mjs`. Refusals are counted, not hidden: `[FILL IN: count]` of them in the last run, in `runs/refusals.jsonl`.
+
+| Code | Refuses | Why |
+|---|---|---|
+| P01 | security findings | a machine must not clear a security finding unattended |
+| P02 | fixes that change behaviour or the public surface | a refactor at 3 AM is a risk, not a fix |
+| P03 | issues that need a person's judgement | a licence header, a deprecated API, a TODO someone chose |
+| P04 | test files, generated code, lockfiles | changing a test to satisfy a checker hides the problem |
+| P05 | issues over 30 minutes of estimated effort | bigger than one safe round |
+| P06 | blocker bugs | the first look at a blocker should be a person's |
+| P07 | anything the Scout judges too risky | its reason is in the refusal file |
+| D01-D06 | changes that touch too much | more than one file, a test, a manifest, a removed export, or nothing at all |
+
+## How to run it
+
+```bash
+npm i -g @future-agi/omega-core
+npm install --prefix crew
+cp crew/.env.example crew/.env      # fill in the token, the project key and the model route
+set -a; . ./crew/.env; set +a
+node crew/src/main.mjs
+```
+
+## Prove it before the night
+
+The crew can be exercised end to end with no SonarQube project, no Tirion session and no model account. `harness/` holds stand-ins for the three outside services, and the self-test builds a throwaway repository, runs the real crew code against them, and checks what happened:
+
+```bash
+./crew/scripts/self-test.sh          # a few minutes, 68 checks
+```
+
+It covers one full round, six kinds of refused issue, six kinds of refused edit, a red gate and the revert, the pull-the-plug test, the gate drill, and the report checker. Run it before the night, not during it.
+
+## The six-hour test
+
+The night is six hours by default (`RUN_HOURS`, `crew/src/config.mjs`; `ROUND_SLEEP_MS` keeps it to one round every 15 minutes), and `verify-run.mjs` refuses a log shorter than six hours, so the length is checked, not promised.
+
+With `crew/.env` filled in, from the repository root:
+
+```bash
+set -a; . ./crew/.env; set +a
+node crew/src/main.mjs        # leave it unattended; it stops at the six-hour mark
+node crew/scripts/verify-run.mjs
+node crew/scripts/verify-report.mjs
+```
+
+Evidence to keep afterwards: `runs/night-shift.log` (its `run.ended` line must say `status=completed`), `runs/checkpoints/` (one per round, with `.done` markers), `runs/refusals.jsonl`, `runs/state.json` and `runs/morning-report.md`. A restart is part of the test: kill the process mid-round, start it again, and the log shows `resume.detected ... next=<step>` before it carries on.
+
+For a quick loop first, `RUN_ONCE=1 node crew/src/main.mjs` runs a single round; the self-test above covers the same logic without any outside service.
+
+## Proof it ran unattended
+
+- `runs/night-shift.log`: `[FILL IN: hours]` hours, `[FILL IN: rounds]` rounds, checked by `node crew/scripts/verify-run.mjs`
+- `resume.detected ... next=fixer` in that log: the process was killed mid-fix and carried on
+- `runs/refusals.jsonl`: `[FILL IN: count]` refusals, one row each
+- `runs/morning-report.md`: the handover, and `node crew/scripts/verify-report.mjs` proves its numbers
+- `runs/gate-before.json` and the SonarQube project link below: the issue count before and after
+
+SonarQube project: `[FILL IN: link]`
+Demo video: `[FILL IN: link]`
+
+## Design notes
+
+- **The new code baseline.** The gate judges new code. The baseline is set at the first analysis, so the gate is about what this crew changes, not the repository's whole history.
+- **Idempotent tools.** A resumed round re-runs the step it was in. `run_fixer` checks `git log` for the issue key first, and `commit_fix` reuses an existing commit, so finished work is never repeated.
+- **The gate drill.** `node crew/scripts/gate-drill.mjs` commits a change that must fail the gate, watches it fail, reverts, and watches the gate come back. The revert is tested, not promised.
+- **No Vortex.** Vortex is a paid add-on and not available on the SonarQube Free plan, so this project does not use it and does not claim it. Tirion writes the fix, the analysis runs on push, and the crew reads the gate over the API. The `TIRION_VORTEX_*` variables stay in `.env.example` for anyone on a paid plan.
+- **Automatic Analysis** is on, so there is no coverage data and the coverage condition is inert. No coverage is claimed.
+
+## Tools used
+
+- Tirion `0.5.0.983+a793bae22837`
+- Omega `1.4.2` (`@future-agi/omega-core`)
+- Other AI tools: none besides Tirion and the Omega agents
+
+## What I would build next
+
+A gate read with coverage data on a paid plan, so the coverage condition stops being inert, and a reviewed path for security findings: a person approves the fix, the crew still does the work and the gate still decides.
