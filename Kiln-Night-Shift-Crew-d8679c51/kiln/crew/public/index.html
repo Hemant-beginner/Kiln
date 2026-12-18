@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiln crew</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body class="theme-dark">
+<div class="app">
+
+  <div class="topbar">
+    <div class="mark"><span></span></div>
+    <div class="wordmark">Kiln</div>
+    <div class="vsep"></div>
+    <div class="repo" id="repo">night shift crew</div>
+    <div class="branch">
+      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+        <circle cx="4.5" cy="3.5" r="1.8"/><circle cx="4.5" cy="12.5" r="1.8"/><circle cx="11.5" cy="6" r="1.8"/>
+        <path d="M4.5 5.3v5.4M11.5 7.8c0 2-2.2 2.6-4.6 2.9"/>
+      </svg>
+      <span id="branch">night-shift</span>
+    </div>
+    <div class="top-right">
+      <div class="run"><span class="live" id="live"></span><span id="run-label">No run yet</span></div>
+      <div class="clock" id="clock">00:00:00</div>
+      <div class="btn" id="run-btn">
+        <svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor"><rect x="1" y="1" width="3" height="8" rx="1"/><rect x="6" y="1" width="3" height="8" rx="1"/></svg>
+        <span id="run-btn-label">Pause</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <aside class="rail">
+      <div class="rail-label"><h2>Crew</h2><span>3 agents</span></div>
+      <div class="crew" id="crew"></div>
+      <div class="rail-spacer"></div>
+
+      <div class="runblk">
+        <div class="top"><h2>Night shift</h2><div class="round" id="round">r00 / 40</div></div>
+        <div class="bar"><span id="progress"></span></div>
+        <div class="foot"><span id="window">--:-- → --:--</span><span id="kept-refused">0 kept · 0 refused</span></div>
+      </div>
+
+      <div class="rail-foot" id="gear">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+          <circle cx="8" cy="8" r="2.1"/>
+          <path d="M8 1.6v1.7M8 12.7v1.7M1.6 8h1.7M12.7 8h1.7M3.5 3.5l1.2 1.2M11.3 11.3l1.2 1.2M12.5 3.5l-1.2 1.2M4.7 11.3l-1.2 1.2"/>
+        </svg>
+        <div class="lbl">Settings</div>
+        <div class="ver" id="version"></div>
+      </div>
+    </aside>
+
+    <section class="main">
+
+      <div class="view" id="run-view">
+        <div class="work">
+          <div class="eyebrow" id="order-eyebrow">Work order <span class="dot"></span> waiting for the first round</div>
+          <div class="order-title" id="order-title">No work order yet</div>
+          <div class="order-meta" id="order-meta"></div>
+        </div>
+
+        <div class="tabs" id="tabs"></div>
+        <div class="code" id="code"></div>
+
+        <div class="act">
+          <div class="act-head"><h3>Activity</h3><div class="path">runs/night-shift.log</div></div>
+          <div class="log" id="log"></div>
+        </div>
+
+        <div class="status">
+          <span id="s-branch">night-shift</span><span class="sep"></span>
+          <span id="s-sha" class="opt2">no commit</span><span class="sep opt2"></span>
+          <span id="s-when">not pushed</span>
+          <div class="right">
+            <span class="ok" id="s-checks">checks —</span>
+            <span id="s-gate">gate —</span>
+            <span id="s-tokens" class="opt">no turns yet</span>
+            <span class="acc" id="awake-state">awake —</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="view hidden" id="settings-view">
+        <div class="set-head">
+          <div class="eyebrow">Settings</div>
+          <h1>Model provider, appearance, keep awake</h1>
+          <p>What the crew runs on, how the window looks, and what keeps this machine awake during a night shift.</p>
+        </div>
+
+        <div class="set-body">
+          <div class="setcard">
+            <div class="hd">
+              <h2>Model provider</h2>
+              <div class="sub">Read by <code>crew/src/config.mjs</code> as LLM_BASE_URL, LLM_MODEL and LLM_API_KEY. Saved to <code>crew/.env</code>, which git ignores.</div>
+            </div>
+            <div class="setrow">
+              <div class="lab">Provider</div>
+              <div class="ctl">
+                <select class="field mono" id="s-preset">
+                  <option value="">Custom / leave as is</option>
+                  <option value="https://opencode.ai/zen/go/v1">OpenCode Go</option>
+                  <option value="http://127.0.0.1:11434/v1">Ollama (local)</option>
+                  <option value="https://api.openai.com/v1">OpenAI-compatible</option>
+                </select>
+              </div>
+            </div>
+            <div class="setrow">
+              <div class="lab">Base URL</div>
+              <div class="ctl"><input class="field mono" id="s-base" placeholder="https://opencode.ai/zen/go/v1"></div>
+            </div>
+            <div class="setrow">
+              <div class="lab">Model</div>
+              <div class="ctl"><input class="field mono" id="s-model" placeholder="glm-5.3-flash"></div>
+            </div>
+            <div class="setrow">
+              <div class="lab">API key</div>
+              <div class="ctl"><input class="field mono" id="s-key" type="password" placeholder="stored already"></div>
+            </div>
+            <div class="setrow">
+              <div class="lab">SonarQube</div>
+              <div class="ctl">
+                <input class="field mono" id="s-project" placeholder="your-user_your-repo">
+                <input class="field mono" id="s-sonar-token" type="password" placeholder="token" style="flex:0 0 170px">
+              </div>
+            </div>
+            <div class="setfoot">
+              <div class="mini primary" id="s-save">Save settings</div>
+              <div class="state mute" id="s-saved"><i></i>nothing changed yet</div>
+              <div class="note" id="s-keyhint"></div>
+            </div>
+          </div>
+
+          <div class="setcard">
+            <div class="hd"><h2>Appearance</h2></div>
+            <div class="setrow">
+              <div class="lab">Theme</div>
+              <div class="ctl">
+                <div class="seg" id="theme-seg">
+                  <div class="on" data-theme="dark">Dark</div>
+                  <div data-theme="light">Light</div>
+                </div>
+                <div class="note" style="font-size:11px;color:var(--dim)">Remembered in this browser</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setcard">
+            <div class="hd">
+              <h2>Keep awake</h2>
+              <div class="sub">Holds a screen wake lock while the crew runs. If the system refuses it, a silent audio loop takes over; the clock and the cursor keep moving either way.</div>
+            </div>
+            <div class="setrow">
+              <div class="lab">While a run is active</div>
+              <div class="ctl">
+                <div class="switch" id="awake-switch"><i></i></div>
+                <div style="font-size:11.5px;color:var(--text-2)" id="awake-switch-label">On</div>
+              </div>
+            </div>
+            <div class="setfoot">
+              <div class="state" id="awake-foot"><i></i>Wake lock held · re-armed when the window regains focus</div>
+              <div class="note">fallback: silent loop</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="status">
+          <span id="s-branch2">night-shift</span><span class="sep"></span>
+          <span id="s-sha2" class="opt2">no commit</span><span class="sep opt2"></span>
+          <span class="opt">settings saved to crew/.env</span>
+          <div class="right">
+            <span class="ok" id="s-checks2">checks —</span>
+            <span id="s-gate2">gate —</span>
+            <span class="acc" id="awake-state2">awake —</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
