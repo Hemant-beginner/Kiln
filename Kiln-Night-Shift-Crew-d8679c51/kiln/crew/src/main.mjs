@@ -90,9 +90,11 @@ for (let index = firstIndex; index <= cfg.maxRounds; index += 1) {
 }
 
 const nextIndex = nextRoundIndex();
+// The report is written first so the last line of the log is the run's verdict:
+// verify-run reads the last row and the self-test reads tail -1, and both expect it.
+writeMorningReport();
 if (stopReason === "window") {
   log("run.ended", { until: state.until, rounds: readdirSync(paths.checkpoints).filter((name) => name.endsWith(".json")).length, status: "completed" });
 } else {
   log("run.paused", { reason: stopReason === "once" ? "RUN_ONCE" : "round ceiling", next: nextIndex <= cfg.maxRounds ? roundIdOf(nextIndex) : "none" });
 }
-writeMorningReport();

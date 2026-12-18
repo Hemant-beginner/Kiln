@@ -37,12 +37,14 @@ set -a; . ./crew/.env; set +a
 node crew/src/main.mjs
 ```
 
+The crew console is optional: `cd crew && npm run ui` serves http://127.0.0.1:7787. It reads the same `runs/` files while a run is going, can start or stop a run, and its Settings screen writes `crew/.env` - including the model provider (OpenCode Go is one of the presets) and the SonarQube token. See `crew/UI.md`.
+
 ## Prove it before the night
 
 The crew can be exercised end to end with no SonarQube project, no Tirion session and no model account. `harness/` holds stand-ins for the three outside services, and the self-test builds a throwaway repository, runs the real crew code against them, and checks what happened:
 
 ```bash
-./crew/scripts/self-test.sh          # a few minutes, 68 checks
+./crew/scripts/self-test.sh          # a few minutes, 71 checks
 ```
 
 It covers one full round, six kinds of refused issue, six kinds of refused edit, a red gate and the revert, the pull-the-plug test, the gate drill, and the report checker. Run it before the night, not during it.
