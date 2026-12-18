@@ -1,0 +1,192 @@
+/* Kiln Night Shift console - visual refresh layered over styles.css.
+   Every class here exists in index.html or app.js; nothing is removed. */
+
+body.theme-dark {
+  --bg: #0a0d13;
+  --bg-2: #0d1119;
+  --panel: #10151f;
+  --card: #131926;
+  --card-2: #171e2d;
+  --line: #1e2533;
+  --line-2: #2a3242;
+  --text: #e7ebf3;
+  --text-2: #a9b2c2;
+  --dim: #6b7588;
+  --accent: #f0a04b;
+  --accent-2: #ffc66d;
+  --ok: #5ec98a;
+  --warn: #e5b567;
+  --bad: #e56b6b;
+  --blue: #7aa7f0;
+  --violet: #b08cf0;
+  --mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace;
+  --sans: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --r: 12px;
+  --r-sm: 8px;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+body.theme-light {
+  --bg: #f6f7fa;
+  --bg-2: #eef0f5;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --card-2: #f3f5f9;
+  --line: #e2e6ee;
+  --line-2: #d2d8e3;
+  --text: #1b2130;
+  --text-2: #4a5365;
+  --dim: #8a93a5;
+  --accent: #c97a1e;
+  --accent-2: #a8620f;
+  --ok: #2f9e62;
+  --warn: #a3771f;
+  --bad: #c74444;
+  --blue: #3c6fc4;
+  --violet: #7c5bc4;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 10px 30px rgba(20, 30, 50, 0.08);
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(240, 160, 75, 0.07), transparent 60%),
+    var(--bg) !important;
+  color: var(--text);
+  font: 13px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- scrollbars, blended with the theme ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--line-2) 85%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 55%, var(--line-2));
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* ---------- top bar ---------- */
+.topbar {
+  gap: 10px !important;
+  height: 52px;
+  padding: 0 16px !important;
+  border-bottom: 1px solid var(--line) !important;
+  background: color-mix(in srgb, var(--panel) 80%, transparent) !important;
+  backdrop-filter: blur(8px);
+}
+.mark {
+  width: 22px !important; height: 22px !important; border-radius: 7px !important;
+  background: linear-gradient(140deg, var(--accent), #b35a1e) !important;
+  box-shadow: 0 0 0 1px rgba(240, 160, 75, 0.25), 0 4px 14px rgba(240, 160, 75, 0.25);
+}
+.mark span { background: #0a0d13 !important; }
+.wordmark { font-weight: 650 !important; letter-spacing: 0.2px; font-size: 14px !important; }
+.branch {
+  border: 1px solid var(--line) !important;
+  border-radius: 999px !important;
+  padding: 3px 9px !important;
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+  color: var(--dim) !important;
+}
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 12px !important;
+  border-radius: var(--r-sm) !important;
+  border: 1px solid var(--line-2) !important;
+  background: var(--card) !important;
+  color: var(--text) !important;
+  font-size: 12px; font-weight: 550;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn:hover { background: var(--card-2) !important; border-color: var(--accent) !important; }
+.nav-btn { padding: 5px 11px !important; color: var(--text-2) !important; }
+.nav-btn:hover { color: var(--text) !important; }
+.nav-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--text-2); font-size: 12px; cursor: pointer; user-select: none;
+  white-space: nowrap;
+}
+.nav-toggle input { accent-color: var(--accent); width: 13px; height: 13px; margin: 0; cursor: pointer; }
+.nav-toggle:hover { color: var(--text); }
+
+/* ---------- rail ---------- */
+.rail {
+  background: var(--panel) !important;
+  border-right: 1px solid var(--line) !important;
+  padding: 16px 14px !important;
+  gap: 12px;
+}
+.rail-label h2 { font-size: 12px !important; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2) !important; }
+.rail-label span { color: var(--dim) !important; font-family: var(--mono); font-size: 10.5px; }
+
+.card {
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r) !important;
+  padding: 12px !important;
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s, transform 0.2s;
+}
+.card:hover { border-color: var(--line-2) !important; }
+.card.active { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)) !important; }
+.card-top { display: flex; align-items: center; gap: 8px; }
+.card .ico {
+  width: 22px; height: 22px; border-radius: 7px;
+  display: grid; place-items: center;
+  background: var(--card-2); border: 1px solid var(--line);
+  color: var(--accent-2);
+}
+.card.active .ico { background: color-mix(in srgb, var(--accent) 16%, var(--card-2)); }
+.card .name { font-weight: 600; font-size: 12.5px; }
+.card .role { color: var(--dim); font-size: 11px; margin-top: 2px; }
+.card .last { margin-top: 8px; font-size: 10.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .last b { color: var(--text); font-weight: 550; }
+
+.pill {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--line-2); color: var(--dim);
+  font-size: 10px; font-family: var(--mono);
+}
+.pill i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pill .st2 { display: none; }
+.pill.working { color: var(--accent-2); border-color: rgba(240, 160, 75, 0.4); }
+.pill.working i { animation: pulse 1.2s ease-in-out infinite; }
+.pill.done, .pill.idle { color: var(--dim); }
+.pill.failed { color: var(--bad); border-color: rgba(229, 107, 107, 0.4); }
+@keyframes pulse { 50% { opacity: 0.35; } }
+
+/* ---------- tabs ---------- */
+.tab { position: relative; padding-right: 8px !important; }
+.tab-x {
+  margin-left: 6px;
+  width: 15px; height: 15px;
+  display: inline-grid; place-items: center;
+  border: 0; border-radius: 4px;
+  background: transparent;
+  color: var(--dim);
+  font-size: 13px; line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.tab-x:hover { background: var(--card-2); color: var(--bad); }
+
+/* ---------- switches and segments ---------- */
+.switch { border-color: var(--line-2) !important; }
+.switch:not(.off) { background: color-mix(in srgb, var(--accent) 30%, var(--card-2)) !important; }
+.seg { border: 1px solid var(--line-2) !important; border-radius: var(--r-sm) !important; overflow: hidden; }
+.seg > * { padding: 5px 13px !important; color: var(--text-2); }
+.seg > .on { background: color-mix(in srgb, var(--accent) 20%, var(--card-2)) !important; color: var(--text) !important; }

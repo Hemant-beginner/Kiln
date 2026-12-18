@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kiln crew</title>
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body class="theme-dark">
 <div class="app">
@@ -24,6 +25,15 @@
     <div class="top-right">
       <div class="run"><span class="live" id="live"></span><span id="run-label">No run yet</span></div>
       <div class="clock" id="clock">00:00:00</div>
+      <button class="btn nav-btn" id="reset-btn" type="button" title="Stop the crew and archive the saved run state (logs are kept)">Reset</button>
+      <label class="nav-toggle" title="Restart the crew automatically if it stops unexpectedly">
+        <input type="checkbox" id="auto-restart">
+        <span>Auto-restart</span>
+      </label>
+      <label class="nav-toggle" title="Keep this machine awake while the crew runs (idle control)">
+        <input type="checkbox" id="idle-awake" checked>
+        <span>Idle</span>
+      </label>
       <div class="btn" id="run-btn">
         <svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor"><rect x="1" y="1" width="3" height="8" rx="1"/><rect x="6" y="1" width="3" height="8" rx="1"/></svg>
         <span id="run-btn-label">Pause</span>

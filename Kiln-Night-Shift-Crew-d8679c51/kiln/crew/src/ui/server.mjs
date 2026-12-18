@@ -12,7 +12,7 @@
 
 import { createServer } from "node:http";
 import { execFile, spawn } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync, readdirSync, mkdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, readdirSync, mkdirSync, renameSync, statSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -432,7 +432,7 @@ const settingsView = () => ({
     keyHint: cfg.llmApiKey ? `••••${cfg.llmApiKey.slice(-4)}` : ""
   },
   sonar: { host: cfg.sonarHost, project: cfg.sonarProject, tokenSet: Boolean(cfg.sonarToken) },
-  night: { runHours: cfg.runHours, roundSleepMs: cfg.roundSleepMs, maxRounds: cfg.maxRounds, tirionTimeoutSec: cfg.tirionTimeoutSec },
+  night: { runHours: cfg.runHours, roundSleepMs: cfg.roundSleepMs, maxRounds: cfg.maxRounds, tirionTimeoutSec: cfg.tirionTimeoutSec, autoRestart: process.env.AUTO_RESTART === "1" },
   checks: { cmds: cfg.checkCmds, targetDir: cfg.targetDir }
 });
 
@@ -450,8 +450,12 @@ function serveStatic(res, pathname) {
   res.end(readFileSync(file));
 }
 
+let stopRequested = false;
+let restartTimer = null;
+
 function startCrew() {
   if (child) return { started: false, reason: "already running" };
+  stopRequested = false;
   mkdirSync(paths.runs, { recursive: true });
   child = spawn(process.execPath, [join(crewRoot, "src/main.mjs")], {
     cwd: cfg.repoDir,
@@ -471,15 +475,38 @@ function startCrew() {
       const lines = stderrTail.split("\n").map((line) => line.trim()).filter(Boolean);
       lastError = (lines.find((line) => /error|cannot|missing|not found/i.test(line)) ?? lines[0] ?? `the crew exited with code ${code}`).slice(0, 300);
     }
+    if (process.env.AUTO_RESTART === "1" && !stopRequested) {
+      restartTimer = setTimeout(() => {
+        restartTimer = null;
+        startCrew();
+      }, 5000);
+      if (typeof restartTimer.unref === "function") restartTimer.unref();
+    }
   });
   return { started: true, pid: child.pid };
 }
 
 function stopCrew() {
+  stopRequested = true;
+  if (restartTimer) {
+    clearTimeout(restartTimer);
+    restartTimer = null;
+  }
   if (!child) return { stopped: false, reason: "not started from the UI" };
   child.kill("SIGTERM");
   child = null;
   return { stopped: true };
+}
+
+function resetRun() {
+  const stopped = stopCrew();
+  let archived = null;
+  const stateFile = join(paths.runs, "state.json");
+  if (existsSync(stateFile)) {
+    archived = `state.json.prev-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+    renameSync(stateFile, join(paths.runs, archived));
+  }
+  return { reset: true, stopped: stopped.stopped, archived };
 }
 
 const server = createServer(async (req, res) => {
@@ -498,12 +525,18 @@ const server = createServer(async (req, res) => {
       if (body.sonarToken) updates.SONAR_TOKEN = String(body.sonarToken).trim();
       if (body.runHours !== undefined) updates.RUN_HOURS = String(body.runHours);
       if (body.roundSleepMs !== undefined) updates.ROUND_SLEEP_MS = String(body.roundSleepMs);
+      if (body.autoRestart !== undefined) {
+        updates.AUTO_RESTART = body.autoRestart ? "1" : "0";
+        process.env.AUTO_RESTART = updates.AUTO_RESTART;
+      }
       saveEnv(updates);
       return json(res, { saved: true, settings: settingsView() });
     }
     if (url.pathname === "/api/run" && req.method === "POST") {
       const body = await bodyOf(req);
-      return json(res, body.action === "stop" ? stopCrew() : startCrew());
+      if (body.action === "stop") return json(res, stopCrew());
+      if (body.action === "reset") return json(res, resetRun());
+      return json(res, startCrew());
     }
     if (url.pathname === "/api/events") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });

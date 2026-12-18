@@ -33,8 +33,9 @@ try {
 
 let wakeLock = null;
 let audioLoop = null;
-let keepAwakeOn = true;
+let keepAwakeOn = localStorage.getItem("kiln.awake") === null ? true : localStorage.getItem("kiln.awake") === "1";
 let runActive = false;
+const closedTabs = new Set();
 
 function silentLoop() {
   const rate = 8000;
@@ -103,6 +104,8 @@ function releaseAwake() {
 
 $("awake-switch").addEventListener("click", () => {
   keepAwakeOn = !keepAwakeOn;
+  localStorage.setItem("kiln.awake", keepAwakeOn ? "1" : "0");
+  $("idle-awake").checked = keepAwakeOn;
   $("awake-switch").classList.toggle("off", !keepAwakeOn);
   $("awake-switch-label").textContent = keepAwakeOn ? "On" : "Off";
   keepAwakeOn ? holdAwake() : releaseAwake();
@@ -273,9 +276,12 @@ function renderOrder(summary) {
   $("order-meta").innerHTML = chips.join("");
 
   const tabs = [];
-  for (const file of files) tabs.push(`<div class="tab on"><span class="m"></span><span class="f">${esc(file.path)}</span></div>`);
-  if (order?.file && !files.some((file) => file.path === order.file)) {
-    tabs.push(`<div class="tab on"><span class="f">${esc(order.file)}</span></div>`);
+  for (const file of files) {
+    if (closedTabs.has(file.path)) continue;
+    tabs.push(`<div class="tab on"><span class="m"></span><span class="f">${esc(file.path)}</span><button class="tab-x" type="button" data-path="${esc(file.path)}" title="Hide this tab">×</button></div>`);
+  }
+  if (order?.file && !closedTabs.has(order.file) && !files.some((file) => file.path === order.file)) {
+    tabs.push(`<div class="tab on"><span class="f">${esc(order.file)}</span><button class="tab-x" type="button" data-path="${esc(order.file)}" title="Hide this tab">×</button></div>`);
   }
   $("tabs").innerHTML = tabs.join("");
 }
@@ -343,6 +349,7 @@ async function loadSettings() {
   $("s-keyhint").textContent = settings.provider.keySet ? `key stored · ends ${settings.provider.keyHint.slice(-4)}` : "no key stored yet";
   $("s-key").placeholder = settings.provider.keySet ? `${settings.provider.keyHint} · leave empty to keep` : "paste the provider key";
   $("s-sonar-token").placeholder = settings.sonar.tokenSet ? "token stored" : "token";
+  $("auto-restart").checked = Boolean(settings.night?.autoRestart);
   settingsLoaded = true;
 }
 
@@ -371,6 +378,31 @@ $("s-save").addEventListener("click", async () => {
 $("run-btn").addEventListener("click", async () => {
   await fetch("/api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: runActive ? "stop" : "start" }) });
   refresh();
+});
+
+$("tabs").addEventListener("click", (event) => {
+  const close = event.target.closest(".tab-x");
+  if (!close) return;
+  closedTabs.add(close.dataset.path);
+  refresh();
+});
+
+$("reset-btn").addEventListener("click", async () => {
+  await fetch("/api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reset" }) });
+  closedTabs.clear();
+  refresh();
+});
+
+$("auto-restart").addEventListener("change", async (event) => {
+  await fetch("/api/settings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ autoRestart: event.target.checked }) });
+});
+
+$("idle-awake").addEventListener("change", (event) => {
+  keepAwakeOn = event.target.checked;
+  localStorage.setItem("kiln.awake", keepAwakeOn ? "1" : "0");
+  $("awake-switch").classList.toggle("off", !keepAwakeOn);
+  $("awake-switch-label").textContent = keepAwakeOn ? "On" : "Off";
+  keepAwakeOn ? holdAwake() : releaseAwake();
 });
 
 /* ------------------------------------------------------------------ refresh */
@@ -414,6 +446,7 @@ function connectStream() {
   };
 }
 
+$("idle-awake").checked = keepAwakeOn;
 refresh();
 // ?nostream=1 renders the same screen without the live connection, which is what the
 // screenshot harness needs: an open stream keeps the page from ever going idle.
