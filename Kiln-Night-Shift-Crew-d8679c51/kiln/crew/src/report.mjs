@@ -76,10 +76,14 @@ export function buildReport() {
   const gateAfter = state.gate.last ?? "unknown";
   const gateRed = state.gate.red ?? null;
   const gateBadge = gateAfter === "OK" ? "🟢 OK" : gateAfter === "ERROR" ? "🔴 ERROR" : `🟡 ${gateAfter}`;
+  // The one-line opener a person reads first: it greets, it has some fun, and it
+  // still states the real counts and the live gate badge rather than a slogan.
+  const landed = kept.length + keptUnverified.length;
+  const mood = reverted.length + failures.length > 0 ? "😅" : landed > 0 ? "🎉" : "😴";
   const headline =
-    kept.length + keptUnverified.length === 0 && reverted.length === 0
-      ? `🟡 **No fix landed tonight.** ${refusals.length} issues were refused with reasons, and none of them are hidden.`
-      : `${reverted.length + failures.length > 0 ? "🟡" : "🟢"} **${kept.length + keptUnverified.length} ${kept.length + keptUnverified.length === 1 ? "fix" : "fixes"} kept**, ${reverted.length} reverted, ${refusals.length} issues refused with reasons. Quality gate: ${gateBadge} on the default branch.`;
+    landed === 0 && reverted.length === 0
+      ? `${mood} **Morning!** No fix landed tonight - ${plural(refusals.length, "issue", "issues")} refused with reasons, none hidden. Quality gate: ${gateBadge} on the default branch.`
+      : `${mood} **Morning!** The crew kept ${plural(landed, "fix", "fixes")}, reverted ${reverted.length}, and refused ${plural(refusals.length, "issue", "issues")} with reasons - quality gate ${gateBadge} on the default branch.`;
 
   const lines = [];
   lines.push(`# Morning report: ${(last ?? new Date().toISOString()).slice(0, 10)}`);

@@ -1,6 +1,6 @@
 # Night Shift: a crew that fixes SonarQube issues overnight
 
-Fork of `[FILL IN: owner/repo]` at `d9dabd4e48579e6f8122c7eb53eddd29085ec98d` (the upstream commit in `.fork-point`). Everything in `crew/`, and every fix commit, was written during Night Shift, 17 to 23 December 2026.
+Built for the WeMakeDevs Night Shift hackathon as `Hemant-beginner/Kiln`, forked at `d9dabd4e48579e6f8122c7eb53eddd29085ec98d` (the upstream commit in `.fork-point`). Everything in `crew/`, and every fix commit, was written during Night Shift, 17 to 23 December 2026.
 
 ## What it does
 
@@ -80,7 +80,7 @@ For a quick loop first, `RUN_ONCE=1 node crew/src/main.mjs` runs a single round;
 - `runs/morning-report.md`: the handover, and `node crew/scripts/verify-report.mjs` proves its numbers
 - `runs/gate-before.json` and the SonarQube project link below: the issue count before and after
 
-SonarQube project: `[FILL IN: link]`
+SonarQube project: `https://sonarcloud.io/dashboard?id=Hemant-beginner_Kiln`
 Demo video: `[FILL IN: link]`
 
 ## Design notes
@@ -93,9 +93,10 @@ Demo video: `[FILL IN: link]`
 
 ## Tools used
 
-- Tirion `0.5.0.983+a793bae22837`
-- Omega `1.4.2` (`@future-agi/omega-core`)
-- Other AI tools: Antigravity / Gemini (assisted with the Rust UI dashboard, onboarding, and color-coded log/report diagnostics)
+- Tirion `0.5.0.983+a793bae22837` - the main build tool: it wrote the crew, the scripts and every fix commit
+- Omega `1.4.2` (`@future-agi/omega-core`) - the agent runtime the three-agent crew runs on
+- SonarQube Cloud - the judge: the issue list, the quality gate, and the before/after evidence
+- Antigravity / Gemini - helper & orchestrator: the Rust UI dashboard, onboarding, and the color-coded log/report diagnostics
 
 ## What I would build next
 
