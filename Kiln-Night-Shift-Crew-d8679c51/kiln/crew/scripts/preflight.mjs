@@ -39,7 +39,9 @@ ok("ROUND_SLEEP_MS", `${cfg.roundSleepMs}ms (~${Math.round(cfg.roundSleepMs / 60
 const targetDir = resolve(cfg.repoDir, cfg.targetDir);
 for (const cmd of cfg.checkCmds) {
   try {
-    execSync(cmd, { cwd: targetDir, stdio: "pipe", timeout: 30000 });
+    // A real check suite (the crew's own fix-checks takes ~1 min) is not a 30 second job:
+    // a timeout here would fail preflight on a healthy repository.
+    execSync(cmd, { cwd: targetDir, stdio: "pipe", timeout: 10 * 60 * 1000 });
     ok("CHECK_CMDS", `"${cmd}" passed in ${targetDir}`);
   } catch (err) {
     fail("CHECK_CMDS", `"${cmd}" failed in ${targetDir}: ${String(err.message).slice(0, 120)}`);
