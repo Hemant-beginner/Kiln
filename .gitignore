@@ -18,3 +18,5 @@ digests/*
 ui-rs/target/
 .tmp-base-*/
 .sonar/
+
+**/ui-rs/target/
