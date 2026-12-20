@@ -1,5 +1,21 @@
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function h(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "className") node.className = v;
+    else if (k === "style" && typeof v === "string") node.setAttribute("style", v);
+    else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === "checked" || k === "selected" || k === "required") node[k] = Boolean(v);
+    else node.setAttribute(k, String(v));
+  }
+  for (const child of children.flat()) {
+    if (child === undefined || child === null || child === false) continue;
+    node.appendChild(typeof child === "string" || typeof child === "number" ? document.createTextNode(String(child)) : child);
+  }
+  return node;
+}
 
 let overview = null;
 let profileState = null;
@@ -13,7 +29,7 @@ $("nav").addEventListener("click", (e) => {
   const tab = btn.dataset.tab;
   for (const b of $("nav").querySelectorAll(".nav-btn")) b.classList.toggle("on", b === btn);
   for (const s of document.querySelectorAll(".tab-view")) s.classList.toggle("hidden", s.id !== `tab-${tab}`);
-  if (tab === "hackathon") loadHackathon();
+  if (tab === "hackathon") void loadHackathon().catch(() => {});
 });
 
 $("theme-btn").addEventListener("click", () => {
@@ -24,124 +40,108 @@ $("theme-btn").addEventListener("click", () => {
 });
 
 /* -------------------------------------------------------- profile & signup */
-function profileFormHtml(prefix, prof, defaults) {
+function buildProfileForm(prefix, prof, defaults) {
   const p = prof || {};
   const m = p.deliveryMethod || "smtp";
-  return `
-    <form id="${prefix}-form" class="form-grid">
-      <div class="field">
-        <label>Your Name</label>
-        <input class="input" name="userName" value="${esc(p.userName || "")}" placeholder="e.g. Kellen" required>
-      </div>
-      <div class="field">
-        <label>Connected Email / Account</label>
-        <input class="input" name="email" type="email" value="${esc(p.email || "")}" placeholder="you@example.com">
-      </div>
-      <div class="field">
-        <label>Morning Report Delivery Method</label>
-        <select class="select" name="deliveryMethod" id="${prefix}-method">
-          <option value="smtp" ${m === "smtp" ? "selected" : ""}>SMTP Email (Gmail / Outlook / Custom)</option>
-          <option value="resend" ${m === "resend" ? "selected" : ""}>Resend API (HTTPS Email)</option>
-          <option value="webhook" ${m === "webhook" ? "selected" : ""}>Connected Account Webhook (Slack / Discord)</option>
-          <option value="local" ${m === "local" ? "selected" : ""}>Local PC Folders Only</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Auto-send Morning Report on Completion</label>
-        <select class="select" name="autoSend">
-          <option value="true" ${p.autoSend !== false ? "selected" : ""}>Yes, send automatically in the morning</option>
-          <option value="false" ${p.autoSend === false ? "selected" : ""}>Manual send from dashboard only</option>
-        </select>
-      </div>
 
-      <div class="field full">
-        <label>Where should Morning Logs / Reports be saved on your PC?</label>
-        <input class="input mono" name="morningLogDir" value="${esc(p.morningLogDir || defaults.defaultMorningDir || "")}" required>
-      </div>
-      <div class="field full">
-        <label>Where should Night-Shift Run Logs be kept on your PC?</label>
-        <input class="input mono" name="runLogsDir" value="${esc(p.runLogsDir || defaults.defaultRunLogsDir || "")}" required>
-      </div>
+  const methodSel = h("select", { className: "select", name: "deliveryMethod", id: `${prefix}-method` },
+    h("option", { value: "smtp", selected: m === "smtp" }, "SMTP Email (Gmail / Outlook / Custom)"),
+    h("option", { value: "resend", selected: m === "resend" }, "Resend API (HTTPS Email)"),
+    h("option", { value: "webhook", selected: m === "webhook" }, "Connected Account Webhook (Slack / Discord)"),
+    h("option", { value: "local", selected: m === "local" }, "Local PC Folders Only")
+  );
 
-      <div class="field ${m === "smtp" ? "" : "hidden"}" data-m="${prefix}-smtp">
-        <label>SMTP Host &amp; Port</label>
-        <div style="display:flex;gap:6px">
-          <input class="input mono" name="smtpHost" value="${esc(p.smtpHost || "smtp.gmail.com")}" placeholder="smtp.gmail.com">
-          <input class="input mono" name="smtpPort" value="${esc(p.smtpPort || "587")}" style="width:90px">
-        </div>
-      </div>
-      <div class="field ${m === "smtp" ? "" : "hidden"}" data-m="${prefix}-smtp">
-        <label>SMTP Username &amp; App Password</label>
-        <div style="display:flex;gap:6px">
-          <input class="input mono" name="smtpUser" value="${esc(p.smtpUser || "")}" placeholder="you@gmail.com">
-          <input class="input mono" name="smtpPass" type="password" value="${esc(p.smtpPass || "")}" placeholder="app password">
-        </div>
-      </div>
+  const autoSel = h("select", { className: "select", name: "autoSend" },
+    h("option", { value: "true", selected: p.autoSend !== false }, "Yes, send automatically in the morning"),
+    h("option", { value: "false", selected: p.autoSend === false }, "Manual send from dashboard only")
+  );
 
-      <div class="field full ${m === "resend" ? "" : "hidden"}" data-m="${prefix}-resend">
-        <label>Resend API Key</label>
-        <input class="input mono" name="resendApiKey" type="password" value="${esc(p.resendApiKey || "")}" placeholder="re_...">
-      </div>
-      <div class="field full ${m === "webhook" ? "" : "hidden"}" data-m="${prefix}-webhook">
-        <label>Webhook URL (Slack / Discord / Custom)</label>
-        <input class="input mono" name="webhookUrl" value="${esc(p.webhookUrl || "")}" placeholder="https://hooks.slack.com/services/...">
-      </div>
+  const smtpHostField = h("div", { className: `field ${m === "smtp" ? "" : "hidden"}`, "data-m": `${prefix}-smtp` },
+    h("label", {}, "SMTP Host & Port"),
+    h("div", { style: "display:flex;gap:6px" },
+      h("input", { className: "input mono", name: "smtpHost", value: p.smtpHost || "smtp.gmail.com", placeholder: "smtp.gmail.com" }),
+      h("input", { className: "input mono", name: "smtpPort", value: p.smtpPort || "587", style: "width:90px" })
+    )
+  );
+  const smtpAuthField = h("div", { className: `field ${m === "smtp" ? "" : "hidden"}`, "data-m": `${prefix}-smtp` },
+    h("label", {}, "SMTP Username & App Password"),
+    h("div", { style: "display:flex;gap:6px" },
+      h("input", { className: "input mono", name: "smtpUser", value: p.smtpUser || "", placeholder: "you@gmail.com" }),
+      h("input", { className: "input mono", name: "smtpPass", type: "password", value: p.smtpPass || "", placeholder: "app password" })
+    )
+  );
+  const resendField = h("div", { className: `field full ${m === "resend" ? "" : "hidden"}`, "data-m": `${prefix}-resend` },
+    h("label", {}, "Resend API Key"),
+    h("input", { className: "input mono", name: "resendApiKey", type: "password", value: p.resendApiKey || "", placeholder: "re_..." })
+  );
+  const webhookField = h("div", { className: `field full ${m === "webhook" ? "" : "hidden"}`, "data-m": `${prefix}-webhook` },
+    h("label", {}, "Webhook URL (Slack / Discord / Custom)"),
+    h("input", { className: "input mono", name: "webhookUrl", value: p.webhookUrl || "", placeholder: "https://hooks.slack.com/services/..." })
+  );
 
-      <div class="field full" style="flex-direction:row;justify-content:flex-end;gap:8px;margin-top:6px">
-        ${prefix === "acct" ? `<button class="btn" type="button" id="test-delivery-btn">Send Test Report</button>` : ""}
-        <button class="btn primary" type="submit">${prefix === "onboard" ? "Save &amp; Open Dashboard" : "Save &amp; Sync Local Paths"}</button>
-      </div>
-    </form>
-    <div id="${prefix}-status" class="muted" style="margin-top:8px"></div>
-  `;
-}
+  const statusEl = h("div", { id: `${prefix}-status`, className: "muted", style: "margin-top:8px" });
 
-function wireProfileForm(prefix) {
-  const form = $(`${prefix}-form`);
-  const sel = $(`${prefix}-method`);
-  const toggleMethodFields = () => {
-    const v = sel.value;
+  const form = h("form", { id: `${prefix}-form`, className: "form-grid" },
+    h("div", { className: "field" }, h("label", {}, "Your Name"), h("input", { className: "input", name: "userName", value: p.userName || "", placeholder: "e.g. Kellen", required: true })),
+    h("div", { className: "field" }, h("label", {}, "Connected Email / Account"), h("input", { className: "input", name: "email", type: "email", value: p.email || "", placeholder: "you@example.com" })),
+    h("div", { className: "field" }, h("label", {}, "Morning Report Delivery Method"), methodSel),
+    h("div", { className: "field" }, h("label", {}, "Auto-send Morning Report on Completion"), autoSel),
+    h("div", { className: "field full" }, h("label", {}, "Where should Morning Logs / Reports be saved on your PC?"), h("input", { className: "input mono", name: "morningLogDir", value: p.morningLogDir || defaults.defaultMorningDir || "", required: true })),
+    h("div", { className: "field full" }, h("label", {}, "Where should Night-Shift Run Logs be kept on your PC?"), h("input", { className: "input mono", name: "runLogsDir", value: p.runLogsDir || defaults.defaultRunLogsDir || "", required: true })),
+    smtpHostField,
+    smtpAuthField,
+    resendField,
+    webhookField,
+    h("div", { className: "field full", style: "flex-direction:row;justify-content:flex-end;gap:8px;margin-top:6px" },
+      prefix === "acct" ? h("button", {
+        className: "btn",
+        type: "button",
+        onClick: () => {
+          statusEl.textContent = "Sending test report...";
+          void fetch("/api/report/send", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ test: true })
+          }).then((r) => r.json()).then((out) => {
+            statusEl.textContent = out.ok
+              ? `Test delivered via ${out.method}${out.to ? ` to ${out.to}` : ""}!`
+              : `Delivery failed: ${out.error || "unknown error"}`;
+          }).catch(() => { statusEl.textContent = "Delivery request failed."; });
+        }
+      }, "Send Test Report") : null,
+      h("button", { className: "btn primary", type: "submit" }, prefix === "onboard" ? "Save & Open Dashboard" : "Save & Sync Local Paths")
+    )
+  );
+
+  methodSel.addEventListener("change", () => {
+    const v = methodSel.value;
     for (const el of form.querySelectorAll(`[data-m^="${prefix}-"]`)) {
       el.classList.toggle("hidden", el.dataset.m !== `${prefix}-${v}`);
     }
-  };
-  sel.addEventListener("change", toggleMethodFields);
+  });
 
-  form.addEventListener("submit", async (e) => {
+  form.addEventListener("submit", (e) => {
     e.preventDefault();
     const fd = new FormData(form);
     const body = Object.fromEntries(fd.entries());
     body.autoSend = body.autoSend === "true";
-    const res = await fetch("/api/profile", {
+    void fetch("/api/profile", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body)
-    });
-    const out = await res.json();
-    if (out.saved) {
-      $(`${prefix}-status`).textContent = `Saved! Synced ${out.synced?.length ?? 0} file(s) to local PC folders.`;
-      $("onboard-modal").classList.add("hidden");
-      await loadProfile();
-      await loadOverview();
-    } else {
-      $(`${prefix}-status`).textContent = out.error || "Failed to save profile.";
-    }
+    }).then((r) => r.json()).then(async (out) => {
+      if (out.saved) {
+        statusEl.textContent = `Saved! Synced ${out.synced?.length ?? 0} file(s) to local PC folders.`;
+        $("onboard-modal").classList.add("hidden");
+        await loadProfile();
+        await loadOverview();
+      } else {
+        statusEl.textContent = out.error || "Failed to save profile.";
+      }
+    }).catch(() => { statusEl.textContent = "Failed to save profile."; });
   });
 
-  if (prefix === "acct") {
-    $("test-delivery-btn")?.addEventListener("click", async () => {
-      $(`${prefix}-status`).textContent = "Sending test report...";
-      const res = await fetch("/api/report/send", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ test: true })
-      });
-      const out = await res.json();
-      $(`${prefix}-status`).textContent = out.ok
-        ? `Test delivered via ${out.method}${out.to ? ` to ${out.to}` : ""}!`
-        : `Delivery failed: ${out.error || "unknown error"}`;
-    });
-  }
+  return [form, statusEl];
 }
 
 async function loadProfile() {
@@ -150,12 +150,11 @@ async function loadProfile() {
   const p = profileState.profile;
   $("user-chip").textContent = p ? `${p.userName || "User"} (${p.email || p.deliveryMethod || "local"})` : "Setup required";
 
-  $("account-form-host").innerHTML = `<div class="card"><div class="card-bd">${profileFormHtml("acct", p, profileState)}</div></div>`;
-  wireProfileForm("acct");
+  const acctCard = h("div", { className: "card" }, h("div", { className: "card-bd" }, ...buildProfileForm("acct", p, profileState)));
+  $("account-form-host").replaceChildren(acctCard);
 
   if (!profileState.onboarded) {
-    $("onboard-form-host").innerHTML = profileFormHtml("onboard", null, profileState);
-    wireProfileForm("onboard");
+    $("onboard-form-host").replaceChildren(...buildProfileForm("onboard", null, profileState));
     $("onboard-modal").classList.remove("hidden");
   }
 }
@@ -168,57 +167,49 @@ function renderReport() {
   $("report-md-pre").textContent = overview?.reportMd || "No morning report generated yet.";
 
   const flaws = overview?.flaws || [];
-  $("report-dashboard").innerHTML = `
-    <div class="kpis">
-      <div class="kpi ok"><div class="lbl">Fixed &amp; Closed</div><div class="val">${closed}</div></div>
-      <div class="kpi warn"><div class="lbl">Still Open</div><div class="val">${d.fixed_unverified ?? 0}</div></div>
-      <div class="kpi bad"><div class="lbl">Reverted / Failed</div><div class="val">${(d.reverted ?? 0) + (d.failed_rounds ?? 0)}</div></div>
-      <div class="kpi accent"><div class="lbl">Refused</div><div class="val">${d.refusals_total ?? overview?.refusalCount ?? 0}</div></div>
-      <div class="kpi blue"><div class="lbl">Quality Gate</div><div class="val">${esc(gate)}</div></div>
-      <div class="kpi blue"><div class="lbl">Run Span</div><div class="val">${d.span_hours ?? "0"}h</div></div>
-    </div>
+  const commits = d.commits || [];
 
-    <div class="card">
-      <div class="card-hd">
-        <span>Commits &amp; Fixes</span>
-        <span class="pill ${(d.commits || []).length ? "ok" : "warn"}">${(d.commits || []).length} commit(s)</span>
-      </div>
-      <div class="card-bd">
-        ${(d.commits || []).length === 0 ? `<div class="muted">No fix commits landed in this session yet.</div>` : `
-          <table class="table">
-            <thead><tr><th>SHA</th><th>Issue</th><th>File</th><th>Rule</th><th>Status</th></tr></thead>
-            <tbody>
-              ${d.commits.map((c) => `
-                <tr>
-                  <td class="mono">${esc(String(c.sha || "").slice(0, 7))}</td>
-                  <td class="mono">${esc(c.key)}</td>
-                  <td class="mono">${esc(c.file)}</td>
-                  <td class="mono">${esc(c.rule)}</td>
-                  <td><span class="pill ${c.status === "fixed_unverified" ? "warn" : "ok"}">${c.status === "fixed_unverified" ? "Still Open" : "Closed"}</span></td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        `}
-      </div>
-    </div>
+  const kpis = h("div", { className: "kpis" },
+    h("div", { className: "kpi ok" }, h("div", { className: "lbl" }, "Fixed & Closed"), h("div", { className: "val" }, closed)),
+    h("div", { className: "kpi warn" }, h("div", { className: "lbl" }, "Still Open"), h("div", { className: "val" }, d.fixed_unverified ?? 0)),
+    h("div", { className: "kpi bad" }, h("div", { className: "lbl" }, "Reverted / Failed"), h("div", { className: "val" }, (d.reverted ?? 0) + (d.failed_rounds ?? 0))),
+    h("div", { className: "kpi accent" }, h("div", { className: "lbl" }, "Refused"), h("div", { className: "val" }, d.refusals_total ?? overview?.refusalCount ?? 0)),
+    h("div", { className: "kpi blue" }, h("div", { className: "lbl" }, "Quality Gate"), h("div", { className: "val" }, gate)),
+    h("div", { className: "kpi blue" }, h("div", { className: "lbl" }, "Run Span"), h("div", { className: "val" }, `${d.span_hours ?? "0"}h`))
+  );
 
-    <div class="card">
-      <div class="card-hd">
-        <span>Detected Flaws in Kiln Project</span>
-        <span class="pill ${flaws.length ? "bad" : "ok"}">${flaws.length} flaw(s)</span>
-      </div>
-      <div class="card-bd">
-        ${flaws.length === 0 ? `<div style="color:var(--ok)">No flaws detected in the current log.</div>` :
-          flaws.slice(0, 8).map((f) => `
-            <div class="flaw ${esc(f.severity)}">
-              <strong>${esc(f.event)}</strong> ${f.line ? `<span class="mono muted">(line ${f.line})</span>` : ""}
-              <div class="mono muted" style="margin-top:3px">${esc(f.detail)}</div>
-            </div>
-          `).join("")}
-      </div>
-    </div>
-  `;
+  const commitsBody = commits.length === 0
+    ? h("div", { className: "muted" }, "No fix commits landed in this session yet.")
+    : h("table", { className: "table" },
+        h("thead", {}, h("tr", {}, h("th", {}, "SHA"), h("th", {}, "Issue"), h("th", {}, "File"), h("th", {}, "Rule"), h("th", {}, "Status"))),
+        h("tbody", {}, ...commits.map((c) => h("tr", {},
+          h("td", { className: "mono" }, String(c.sha || "").slice(0, 7)),
+          h("td", { className: "mono" }, c.key || ""),
+          h("td", { className: "mono" }, c.file || ""),
+          h("td", { className: "mono" }, c.rule || ""),
+          h("td", {}, h("span", { className: `pill ${c.status === "fixed_unverified" ? "warn" : "ok"}` }, c.status === "fixed_unverified" ? "Still Open" : "Closed"))
+        )))
+      );
+
+  const commitsCard = h("div", { className: "card" },
+    h("div", { className: "card-hd" }, h("span", {}, "Commits & Fixes"), h("span", { className: `pill ${commits.length ? "ok" : "warn"}` }, `${commits.length} commit(s)`)),
+    h("div", { className: "card-bd" }, commitsBody)
+  );
+
+  const flawsCard = h("div", { className: "card" },
+    h("div", { className: "card-hd" }, h("span", {}, "Detected Flaws in Kiln Project"), h("span", { className: `pill ${flaws.length ? "bad" : "ok"}` }, `${flaws.length} flaw(s)`)),
+    h("div", { className: "card-bd" },
+      flaws.length === 0
+        ? h("div", { style: "color:var(--ok)" }, "No flaws detected in the current log.")
+        : flaws.slice(0, 8).map((f) => h("div", { className: `flaw ${f.severity || ""}` },
+            h("strong", {}, f.event || ""),
+            f.line ? h("span", { className: "mono muted" }, ` (line ${f.line})`) : null,
+            h("div", { className: "mono muted", style: "margin-top:3px" }, f.detail || "")
+          ))
+    )
+  );
+
+  $("report-dashboard").replaceChildren(kpis, commitsCard, flawsCard);
 }
 
 function renderLogs() {
@@ -227,13 +218,18 @@ function renderLogs() {
   badge.textContent = String(flaws.length);
   badge.classList.toggle("hidden", flaws.length === 0);
 
-  $("flaws-box").innerHTML = flaws.length === 0
-    ? `<div class="banner ok">No flaws detected in <code>runs/night-shift.log</code>.</div>`
-    : flaws.slice(0, 6).map((f) => `
-        <div class="flaw ${esc(f.severity)}">
-          <strong>${esc(f.event)}</strong> ${f.line ? `<span class="mono muted">L${f.line}</span>` : ""} — <span class="mono">${esc(f.detail)}</span>
-        </div>
-      `).join("");
+  if (flaws.length === 0) {
+    $("flaws-box").replaceChildren(h("div", { className: "banner ok" }, "No flaws detected in runs/night-shift.log."));
+  } else {
+    $("flaws-box").replaceChildren(...flaws.slice(0, 6).map((f) =>
+      h("div", { className: `flaw ${f.severity || ""}` },
+        h("strong", {}, f.event || ""),
+        f.line ? h("span", { className: "mono muted" }, ` L${f.line}`) : null,
+        " — ",
+        h("span", { className: "mono" }, f.detail || "")
+      )
+    ));
+  }
 
   const q = ($("log-search").value || "").trim().toLowerCase();
   const hideCkpt = $("hide-ckpt").checked;
@@ -246,15 +242,19 @@ function renderLogs() {
     return true;
   });
   $("log-count").textContent = `${entries.length} / ${overview?.totalLines ?? 0} lines`;
-  $("log-stream").innerHTML = entries.map((e) => `
-    <div class="lrow lvl-${esc(e.level)}">
-      <span class="muted">${e.line}</span>
-      <span class="muted">${esc((e.at || "").slice(11, 23))}</span>
-      <span class="ltag">${esc(e.tag)}</span>
-      <strong>${esc(e.event)}</strong>
-      <span>${esc(e.args)}</span>
-    </div>
-  `).join("") || `<div class="muted" style="padding:12px">No matching log lines.</div>`;
+  if (entries.length === 0) {
+    $("log-stream").replaceChildren(h("div", { className: "muted", style: "padding:12px" }, "No matching log lines."));
+    return;
+  }
+  $("log-stream").replaceChildren(...entries.map((e) =>
+    h("div", { className: `lrow lvl-${e.level || "info"}` },
+      h("span", { className: "muted" }, e.line),
+      h("span", { className: "muted" }, (e.at || "").slice(11, 23)),
+      h("span", { className: "ltag" }, e.tag || ""),
+      h("strong", {}, e.event || ""),
+      h("span", {}, e.args || "")
+    )
+  ));
 }
 
 async function loadOverview() {
@@ -274,35 +274,31 @@ async function loadHackathon() {
   hb.textContent = String(missingReq);
   hb.classList.toggle("hidden", missingReq === 0);
 
-  $("hackathon-list").innerHTML = `
-    <div class="card">
-      <div class="card-hd">
-        <span>Automated Repository &amp; Runtime Checks</span>
-        <span class="pill ${missingReq === 0 ? "ok" : "warn"}">${checks.filter((c) => c.ok).length} / ${checks.length} passing</span>
-      </div>
-      <div class="card-bd">
-        ${checks.map((c) => `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)">
-            <div>
-              <strong>${esc(c.label)}</strong>
-              <div class="muted">${esc(c.note)}</div>
-            </div>
-            <span class="pill ${c.ok ? "ok" : c.required ? "bad" : "warn"}">${c.ok ? "PASS" : c.required ? "MISSING" : "OPTIONAL"}</span>
-          </div>
-        `).join("")}
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-hd"><span>Manual Submission Items (wemakedevs.org/hackathons/nightshift)</span><span class="pill blue">Deadline: 23 Dec 2026</span></div>
-      <div class="card-bd">
-        <div>1. <strong>Public GitHub Repository</strong> — Fork/repo created &amp; committed inside Dec 17–23, 2026.</div>
-        <div>2. <strong>SonarQube Project Link</strong> — Quality Gate passing on default branch.</div>
-        <div>3. <strong>6-Hour Run Log</strong> — Run unattended overnight and verify with <code>node crew/scripts/verify-run.mjs</code>.</div>
-        <div>4. <strong>Demo Video (&le; 3 min)</strong> — Show Tirion + SonarQube, Omega agents, pull-the-plug resume, and a refusal.</div>
-        <div>5. <strong>Feedback Form + Social Posts</strong> — Post on X &amp; LinkedIn (eligible for Keychron prize) and star Omega on GitHub.</div>
-      </div>
-    </div>
-  `;
+  const autoCard = h("div", { className: "card" },
+    h("div", { className: "card-hd" },
+      h("span", {}, "Automated Repository & Runtime Checks"),
+      h("span", { className: `pill ${missingReq === 0 ? "ok" : "warn"}` }, `${checks.filter((c) => c.ok).length} / ${checks.length} passing`)
+    ),
+    h("div", { className: "card-bd" }, ...checks.map((c) =>
+      h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)" },
+        h("div", {}, h("strong", {}, c.label), h("div", { className: "muted" }, c.note)),
+        h("span", { className: `pill ${c.ok ? "ok" : c.required ? "bad" : "warn"}` }, c.ok ? "PASS" : c.required ? "MISSING" : "OPTIONAL")
+      )
+    ))
+  );
+
+  const manualCard = h("div", { className: "card" },
+    h("div", { className: "card-hd" }, h("span", {}, "Manual Submission Items (wemakedevs.org/hackathons/nightshift)"), h("span", { className: "pill blue" }, "Deadline: 23 Dec 2026")),
+    h("div", { className: "card-bd" },
+      h("div", {}, "1. Public GitHub Repository — Fork/repo created & committed inside Dec 17–23, 2026."),
+      h("div", {}, "2. SonarQube Project Link — Quality Gate passing on default branch."),
+      h("div", {}, "3. 6-Hour Run Log — Run unattended overnight and verify with node crew/scripts/verify-run.mjs."),
+      h("div", {}, "4. Demo Video (<= 3 min) — Show Tirion + SonarQube, Omega agents, pull-the-plug resume, and a refusal."),
+      h("div", {}, "5. Feedback Form + Social Posts — Post on X & LinkedIn (Keychron prize) and star Omega on GitHub.")
+    )
+  );
+
+  $("hackathon-list").replaceChildren(autoCard, manualCard);
 }
 
 /* ----------------------------------------------------------------- actions */
@@ -319,11 +315,10 @@ async function sendReportNow() {
     : `Delivery failed: ${out.error || "check Account & Paths settings"}`;
 }
 
-$("send-now-btn").addEventListener("click", sendReportNow);
-$("send-report-btn").addEventListener("click", sendReportNow);
-$("regen-btn").addEventListener("click", async () => {
-  await fetch("/api/report/generate", { method: "POST" });
-  await loadOverview();
+$("send-now-btn").addEventListener("click", () => { void sendReportNow().catch(() => {}); });
+$("send-report-btn").addEventListener("click", () => { void sendReportNow().catch(() => {}); });
+$("regen-btn").addEventListener("click", () => {
+  void fetch("/api/report/generate", { method: "POST" }).then(() => loadOverview()).catch(() => {});
 });
 $("toggle-md-btn").addEventListener("click", () => {
   mdVisible = !mdVisible;
@@ -340,10 +335,10 @@ $("log-filters").addEventListener("click", (e) => {
 });
 $("hide-ckpt").addEventListener("change", renderLogs);
 $("log-search").addEventListener("input", renderLogs);
-$("refresh-log-btn").addEventListener("click", loadOverview);
+$("refresh-log-btn").addEventListener("click", () => { void loadOverview().catch(() => {}); });
 
-loadProfile().then(() => {
-  loadOverview();
-  loadHackathon();
-});
-setInterval(loadOverview, 5000);
+void loadProfile().then(() => {
+  void loadOverview().catch(() => {});
+  void loadHackathon().catch(() => {});
+}).catch(() => {});
+setInterval(() => { void loadOverview().catch(() => {}); }, 5000);

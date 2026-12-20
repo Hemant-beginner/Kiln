@@ -106,7 +106,7 @@
             <h1>Color-Coded Event Stream &amp; Flaw Finder</h1>
           </div>
           <div class="panel-actions">
-            <input class="field mono search-input" id="log-search" placeholder="Filter issue, file, rule, event...">
+            <input class="field mono search-input" id="log-search" aria-label="Filter log events" placeholder="Filter issue, file, rule, event...">
             <div class="mini" id="log-refresh">Refresh</div>
           </div>
         </div>
@@ -164,7 +164,7 @@
             <div class="setrow">
               <div class="lab">Provider</div>
               <div class="ctl">
-                <select class="field mono" id="s-preset">
+                <select class="field mono" id="s-preset" aria-label="Model provider preset">
                   <option value="">Custom / leave as is</option>
                   <option value="https://opencode.ai/zen/go/v1">OpenCode Go</option>
                   <option value="http://127.0.0.1:11434/v1">Ollama (local)</option>
@@ -174,21 +174,21 @@
             </div>
             <div class="setrow">
               <div class="lab">Base URL</div>
-              <div class="ctl"><input class="field mono" id="s-base" placeholder="https://opencode.ai/zen/go/v1"></div>
+              <div class="ctl"><input class="field mono" id="s-base" aria-label="LLM Base URL" placeholder="https://opencode.ai/zen/go/v1"></div>
             </div>
             <div class="setrow">
               <div class="lab">Model</div>
-              <div class="ctl"><input class="field mono" id="s-model" placeholder="glm-5.3-flash"></div>
+              <div class="ctl"><input class="field mono" id="s-model" aria-label="LLM Model" placeholder="glm-5.3-flash"></div>
             </div>
             <div class="setrow">
               <div class="lab">API key</div>
-              <div class="ctl"><input class="field mono" id="s-key" type="password" placeholder="stored already"></div>
+              <div class="ctl"><input class="field mono" id="s-key" aria-label="LLM API key" type="password" placeholder="stored already"></div>
             </div>
             <div class="setrow">
               <div class="lab">SonarQube</div>
               <div class="ctl">
-                <input class="field mono" id="s-project" placeholder="your-user_your-repo">
-                <input class="field mono" id="s-sonar-token" type="password" placeholder="token" style="flex:0 0 170px">
+                <input class="field mono" id="s-project" aria-label="SonarQube project key" placeholder="your-user_your-repo">
+                <input class="field mono" id="s-sonar-token" aria-label="SonarQube token" type="password" placeholder="token" style="flex:0 0 170px">
               </div>
             </div>
             <div class="setfoot">

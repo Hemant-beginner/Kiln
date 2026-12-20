@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Proves the six hour requirement from the log itself. Exit 0 means it passes.
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 
-const baseDir = resolve(process.cwd());
-const file = resolve(baseDir, process.argv[2] ?? "runs/night-shift.log");
-if (!file.startsWith(baseDir) || !existsSync(file)) {
-  console.error("no valid log file found inside workspace");
+const rawArg = process.argv[2];
+const safeName = rawArg ? basename(rawArg) : "night-shift.log";
+const runsDir = resolve(process.cwd(), "runs");
+const file = resolve(runsDir, safeName);
+if (!/^[a-zA-Z0-9._-]+$/.test(safeName) || !existsSync(file)) {
+  console.error("no valid log file found in runs/");
   process.exit(1);
 }
 

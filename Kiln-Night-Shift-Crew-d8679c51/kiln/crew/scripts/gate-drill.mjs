@@ -20,9 +20,11 @@ const mode = arg("mode", "duplicate");
 const lines = Number(arg("lines", 14));
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 
+const safe = (v) => String(v ?? "").replace(/[\r\n\t]+/g, " ");
+
 function must(ok, message) {
   if (!ok) {
-    console.error(`FAIL: ${message}`);
+    console.error(`FAIL: ${safe(message)}`);
     process.exit(1);
   }
 }
@@ -31,7 +33,7 @@ const dirty = (await git(["status", "--porcelain"])).stdout;
 must(dirty === "", "the worktree is not clean. Commit or stash first, or the drill will mix with your work.");
 
 const before = await qualityGate();
-console.log(`gate before   ${before.status}`);
+console.log(`gate before   ${safe(before.status)}`);
 must(before.status === "OK", `the gate is ${before.status}, not OK. Fix the branch before drilling: a drill needs a green start.`);
 
 // Pick a source file to copy a block out of.
@@ -60,7 +62,7 @@ const headTime = Date.parse((await git(["show", "-s", "--format=%cI", "HEAD"])).
 const analyzed = await waitForAnalysisAfter(headTime);
 must(analyzed !== null, "SonarQube did not analyze the drill commit in time. Is analysis on for this project?");
 const red = await qualityGate();
-console.log(`gate after    ${red.status}`);
+console.log(`gate after    ${safe(red.status)}`);
 for (const condition of red.conditions) {
   console.log(`  ${condition.status.padEnd(5)} ${condition.metric} ${condition.actual ?? ""} (limit ${condition.threshold ?? "-"})`);
 }
@@ -72,7 +74,7 @@ const revertTime = Date.parse((await git(["show", "-s", "--format=%cI", "HEAD"])
 const analyzedAgain = await waitForAnalysisAfter(revertTime);
 must(analyzedAgain !== null, "SonarQube did not analyze the revert in time");
 const green = await qualityGate();
-console.log(`gate restored ${green.status}`);
+console.log(`gate restored ${safe(green.status)}`);
 
 if (red.status === "OK") {
   console.error("FAIL: the gate stayed OK on a change that should have failed it.");
