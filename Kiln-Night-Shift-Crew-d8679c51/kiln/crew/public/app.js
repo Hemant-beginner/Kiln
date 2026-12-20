@@ -6,6 +6,22 @@ const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+function h(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "className") node.className = v;
+    else if (k === "style" && typeof v === "string") node.setAttribute("style", v);
+    else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+    else node.setAttribute(k, String(v));
+  }
+  for (const child of children.flat()) {
+    if (child === undefined || child === null || child === false) continue;
+    node.appendChild(typeof child === "string" || typeof child === "number" ? document.createTextNode(String(child)) : child);
+  }
+  return node;
+}
+
 const ICONS = {
   Scout: '<circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2 14 14"/>',
   Fixer: '<path d="M10.6 2.2a3.6 3.6 0 0 0-4.3 4.6L2.4 10.7a1.6 1.6 0 0 0 2.3 2.3l3.9-3.9a3.6 3.6 0 0 0 4.6-4.3l-2 2-1.9-1.9 2-2Z"/>',
@@ -88,7 +104,7 @@ async function holdAwake() {
     if ("wakeLock" in navigator && navigator.wakeLock) {
       wakeLock = await withTimeout(navigator.wakeLock.request("screen"), 2000);
       setAwakeLabel("lock");
-      wakeLock.addEventListener("release", () => { if (keepAwakeOn && runActive) holdAwake(); });
+      wakeLock.addEventListener("release", () => { if (keepAwakeOn && runActive) void holdAwake().catch(() => {}); });
       return;
     }
   } catch {}
@@ -108,10 +124,10 @@ $("awake-switch").addEventListener("click", () => {
   $("idle-awake").checked = keepAwakeOn;
   $("awake-switch").classList.toggle("off", !keepAwakeOn);
   $("awake-switch-label").textContent = keepAwakeOn ? "On" : "Off";
-  keepAwakeOn ? holdAwake() : releaseAwake();
+  keepAwakeOn ? void holdAwake().catch(() => {}) : releaseAwake();
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && keepAwakeOn && runActive) holdAwake();
+  if (document.visibilityState === "visible" && keepAwakeOn && runActive) void holdAwake().catch(() => {});
 });
 
 /* ------------------------------------------------------------------- views */
@@ -134,8 +150,8 @@ function switchView(name) {
   for (const btn of navTabs.querySelectorAll(".nav-tab")) {
     btn.classList.toggle("on", btn.dataset.view === name);
   }
-  if (name === "log") loadLogView();
-  if (name === "report") loadReportView();
+  if (name === "log") void loadLogView().catch(() => {});
+  if (name === "report") void loadReportView().catch(() => {});
 }
 function showSettings(on) {
   switchView(on ? "settings" : "run");
@@ -203,31 +219,42 @@ function renderDiff(summary) {
   const files = summary.diff ?? [];
   const order = summary.order;
   if (!files.length) {
-    code.innerHTML = `<div class="empty"><b>${order ? "No change on disk yet" : "No work order yet"}</b>
-      <span>${order ? "The Fixer has not written to " + esc(order.file ?? "the repository") + " in this round yet." : "Nothing is running. Start the crew, or run npm start in a terminal and this fills in."}</span></div>`;
+    code.replaceChildren(
+      h("div", { className: "empty" },
+        h("b", {}, order ? "No change on disk yet" : "No work order yet"),
+        h("span", {}, order ? `The Fixer has not written to ${order.file ?? "the repository"} in this round yet.` : "Nothing is running. Start the crew, or run npm start in a terminal and this fills in.")
+      )
+    );
     return;
   }
   const file = files[0];
-  const rows = file.rows.map((row) => {
+  const rowNodes = file.rows.map((row) => {
     const sign = row.type === "add" ? "+" : row.type === "del" ? "−" : "";
-    const body = row.type === "hunk" ? `<span class="cm">${esc(row.text)}</span>` : highlight(row.text);
-    return `<div class="row ${row.type}"><div class="ln">${row.n ?? ""}</div><div class="sign">${sign}</div><div class="src">${body}</div></div>`;
-  }).join("");
-  code.innerHTML = rows + `<div class="rev" id="rev"></div>`;
+    const srcNode = h("div", { className: "src" });
+    if (row.type === "hunk") srcNode.appendChild(h("span", { className: "cm" }, row.text ?? ""));
+    else srcNode.appendChild(h("span", {}, row.text ?? ""));
+    return h("div", { className: `row ${row.type}` },
+      h("div", { className: "ln" }, row.n ?? ""),
+      h("div", { className: "sign" }, sign),
+      srcNode
+    );
+  });
 
   const review = [...(summary.log ?? [])].reverse().map(parseLine).find((line) => line.event === "fixer.review");
-  const rev = $("rev");
   if (review) {
     const added = /added=(\d+)/.exec(review.args)?.[1] ?? file.added;
     const removed = /removed=(\d+)/.exec(review.args)?.[1] ?? file.removed;
     const passed = /pass=(\w+)/.exec(review.args)?.[1] ?? "true";
-    rev.innerHTML = `<div class="rev-top"><div class="who">Fixer</div><div class="what">review</div><div class="when">${esc(hhmmUtc(review.at))}</div></div>
-      <div class="rev-body">One file, ${esc(added)} line${added === "1" ? "" : "s"} added, ${esc(removed)} removed. ${passed === "true" ? "Review passed." : "Review refused the change."}</div>
-      <div class="rev-foot ${passed === "true" ? "ok" : ""}"><i></i>review_diff <span>· pass=${esc(passed)}</span></div>`;
+    const rev = h("div", { className: "rev", id: "rev" },
+      h("div", { className: "rev-top" }, h("div", { className: "who" }, "Fixer"), h("div", { className: "what" }, "review"), h("div", { className: "when" }, hhmmUtc(review.at))),
+      h("div", { className: "rev-body" }, `One file, ${added} line${added === "1" ? "" : "s"} added, ${removed} removed. ${passed === "true" ? "Review passed." : "Review refused the change."}`),
+      h("div", { className: `rev-foot ${passed === "true" ? "ok" : ""}` }, h("i"), "review_diff ", h("span", {}, `· pass=${passed}`))
+    );
+    code.replaceChildren(...rowNodes, rev);
     const addedRow = code.querySelector(".row.add");
     if (addedRow) rev.style.top = `${addedRow.offsetTop + 20}px`;
   } else {
-    rev.remove();
+    code.replaceChildren(...rowNodes);
   }
 }
 
@@ -262,48 +289,79 @@ function shortArgs(args) {
 }
 
 function renderCrew(summary) {
-  $("crew").innerHTML = (summary.crew ?? []).map((member) => `
-    <div class="card ${member.state === "working" ? "active" : ""}">
-      <div class="card-top">
-        <div class="ico"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">${ICONS[member.name] ?? ""}</svg></div>
-        <div class="name">${esc(member.name)}</div>
-        <div class="pill ${member.state}"><i></i><span class="st">${STATE_LABEL[member.state] ?? "Idle"}</span><span class="st2">${STATE_SHORT[member.state] ?? "Idle"}</span></div>
-      </div>
-      <div class="role">${esc(member.role)}</div>
-      <div class="last mono">${member.last ? `<b>${esc(member.last.event)}</b> ${esc(shortArgs(member.last.args))}` : esc(emptyLine(member))}</div>
-    </div>`).join("");
+  $("crew").replaceChildren(...(summary.crew ?? []).map((member) => {
+    const lastNode = h("div", { className: "last mono" });
+    if (member.last) {
+      lastNode.appendChild(h("b", {}, member.last.event));
+      lastNode.appendChild(document.createTextNode(` ${shortArgs(member.last.args)}`));
+    } else {
+      lastNode.textContent = emptyLine(member);
+    }
+    return h("div", { className: `card ${member.state === "working" ? "active" : ""}` },
+      h("div", { className: "card-top" },
+        h("div", { className: "name" }, member.name),
+        h("div", { className: `pill ${member.state}` },
+          h("i"),
+          h("span", { className: "st" }, STATE_LABEL[member.state] ?? "Idle"),
+          h("span", { className: "st2" }, STATE_SHORT[member.state] ?? "Idle")
+        )
+      ),
+      h("div", { className: "role" }, member.role),
+      lastNode
+    );
+  }));
 }
 
 function renderOrder(summary) {
   const order = summary.order;
   const round = summary.round ?? { current: 0, total: 0 };
-  $("order-eyebrow").innerHTML = order
-    ? `Work order <span class="dot"></span> Round ${pad(round.current)} <span class="dot"></span> Scout → Fixer`
-    : `Work order <span class="dot"></span> waiting for the first round`;
+  if (order) {
+    $("order-eyebrow").replaceChildren(
+      document.createTextNode("Work order "), h("span", { className: "dot" }),
+      document.createTextNode(` Round ${pad(round.current)} `), h("span", { className: "dot" }),
+      document.createTextNode(" Scout → Fixer")
+    );
+  } else {
+    $("order-eyebrow").replaceChildren(
+      document.createTextNode("Work order "), h("span", { className: "dot" }),
+      document.createTextNode(" waiting for the first round")
+    );
+  }
   $("order-title").textContent = order ? (order.why ?? order.instruction ?? order.issueKey ?? "Work order") : "No work order yet";
 
   const chips = [];
-  if (order?.issueKey) chips.push(`<div class="chip key">${esc(order.issueKey)}</div>`);
-  if (order?.file) chips.push(`<div class="chip mono">${esc(order.file)}</div>`);
-  if (order?.rule) chips.push(`<div class="chip mono">${esc(order.rule)}</div>`);
-  if (summary.demo) chips.push(`<div class="chip preview">preview data</div>`);
+  if (order?.issueKey) chips.push(h("div", { className: "chip key" }, order.issueKey));
+  if (order?.file) chips.push(h("div", { className: "chip mono" }, order.file));
+  if (order?.rule) chips.push(h("div", { className: "chip mono" }, order.rule));
+  if (summary.demo) chips.push(h("div", { className: "chip preview" }, "preview data"));
   const files = summary.diff ?? [];
   if (files.length) {
     const added = files.reduce((sum, file) => sum + file.added, 0);
     const removed = files.reduce((sum, file) => sum + file.removed, 0);
-    chips.push(`<div class="stat"><span class="files">${files.length} file${files.length === 1 ? "" : "s"}</span><span class="plus">+${added}</span><span class="minus">−${removed}</span></div>`);
+    chips.push(h("div", { className: "stat" },
+      h("span", { className: "files" }, `${files.length} file${files.length === 1 ? "" : "s"}`),
+      h("span", { className: "plus" }, `+${added}`),
+      h("span", { className: "minus" }, `−${removed}`)
+    ));
   }
-  $("order-meta").innerHTML = chips.join("");
+  $("order-meta").replaceChildren(...chips);
 
   const tabs = [];
   for (const file of files) {
     if (closedTabs.has(file.path)) continue;
-    tabs.push(`<div class="tab on"><span class="m"></span><span class="f">${esc(file.path)}</span><button class="tab-x" type="button" data-path="${esc(file.path)}" title="Hide this tab">×</button></div>`);
+    tabs.push(h("div", { className: "tab on" },
+      h("span", { className: "m" }),
+      h("span", { className: "f" }, file.path),
+      h("button", { className: "tab-x", type: "button", "data-path": file.path, title: "Hide this tab" }, "×")
+    ));
   }
   if (order?.file && !closedTabs.has(order.file) && !files.some((file) => file.path === order.file)) {
-    tabs.push(`<div class="tab on"><span class="f">${esc(order.file)}</span><button class="tab-x" type="button" data-path="${esc(order.file)}" title="Hide this tab">×</button></div>`);
+    tabs.push(h("div", { className: "tab on" },
+      h("span", { className: "f" }, order.file),
+      h("button", { className: "tab-x", type: "button", "data-path": order.file, title: "Hide this tab" }, "×")
+    ));
   }
-  $("tabs").innerHTML = tabs.join("");
+  $("tabs").replaceChildren(...tabs);
 }
 
 function eventLevel(event, args) {
@@ -318,13 +376,23 @@ function eventLevel(event, args) {
 
 function renderActivity(summary) {
   const lines = (summary.log ?? []).slice(-6);
-  $("log").innerHTML = lines.map((line, index) => {
+  if (lines.length === 0) {
+    $("log").replaceChildren(h("div", {}, h("span", { className: "a" }, "no events yet")));
+    return;
+  }
+  $("log").replaceChildren(...lines.map((line, index) => {
     const parsed = parseLine(line);
     const lvl = eventLevel(parsed.event, parsed.args);
     const hot = index === lines.length - 1 ? "hot" : "";
-    const caret = index === lines.length - 1 ? '<span class="caret"></span>' : "";
-    return `<div class="log-line lvl-${lvl}"><span class="t">${esc(parsed.at.slice(11, 23))}</span> <span class="e ${hot}">${esc(parsed.event)}</span> <span class="a">${esc(parsed.args)}</span>${caret}</div>`;
-  }).join("") || `<div><span class="a">no events yet</span></div>`;
+    return h("div", { className: `log-line lvl-${lvl}` },
+      h("span", { className: "t" }, parsed.at.slice(11, 23)),
+      document.createTextNode(" "),
+      h("span", { className: `e ${hot}` }, parsed.event),
+      document.createTextNode(" "),
+      h("span", { className: "a" }, parsed.args),
+      index === lines.length - 1 ? h("span", { className: "caret" }) : null
+    );
+  }));
 }
 
 function renderStatus(summary) {
@@ -406,26 +474,25 @@ $("s-save").addEventListener("click", async () => {
   await loadSettings();
 });
 
-$("run-btn").addEventListener("click", async () => {
-  await fetch("/api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: runActive ? "stop" : "start" }) });
-  refresh();
+$("run-btn").addEventListener("click", () => {
+  void fetch("/api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: runActive ? "stop" : "start" }) })
+    .then(() => refresh()).catch(() => {});
 });
 
 $("tabs").addEventListener("click", (event) => {
   const close = event.target.closest(".tab-x");
   if (!close) return;
   closedTabs.add(close.dataset.path);
-  refresh();
+  void refresh().catch(() => {});
 });
 
-$("reset-btn").addEventListener("click", async () => {
-  await fetch("/api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reset" }) });
-  closedTabs.clear();
-  refresh();
+$("reset-btn").addEventListener("click", () => {
+  void fetch("/api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reset" }) })
+    .then(() => { closedTabs.clear(); return refresh(); }).catch(() => {});
 });
 
-$("auto-restart").addEventListener("change", async (event) => {
-  await fetch("/api/settings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ autoRestart: event.target.checked }) });
+$("auto-restart").addEventListener("change", (event) => {
+  void fetch("/api/settings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ autoRestart: event.target.checked }) }).catch(() => {});
 });
 
 $("idle-awake").addEventListener("change", (event) => {
@@ -433,7 +500,7 @@ $("idle-awake").addEventListener("change", (event) => {
   localStorage.setItem("kiln.awake", keepAwakeOn ? "1" : "0");
   $("awake-switch").classList.toggle("off", !keepAwakeOn);
   $("awake-switch-label").textContent = keepAwakeOn ? "On" : "Off";
-  keepAwakeOn ? holdAwake() : releaseAwake();
+  keepAwakeOn ? void holdAwake().catch(() => {}) : releaseAwake();
 });
 
 /* ----------------------------------------------------- log & flaw diagnostics */
@@ -687,7 +754,7 @@ async function refresh() {
     renderRun(summary);
     if (summary.version) $("version").textContent = summary.version;
     if (!settingsLoaded) await loadSettings();
-    if (summary.running) holdAwake(); else releaseAwake();
+    if (summary.running) void holdAwake().catch(() => {}); else releaseAwake();
   } catch (error) {
     $("run-label").textContent = "console disconnected";
   }
@@ -704,7 +771,7 @@ function connectStream() {
       const payload = JSON.parse(event.data);
       if (Array.isArray(payload.lines)) {
         renderActivity({ log: payload.lines });
-        refresh();
+        void refresh().catch(() => {});
       }
     } catch {}
   };
@@ -715,15 +782,15 @@ function connectStream() {
 }
 
 $("idle-awake").checked = keepAwakeOn;
-refresh();
+void refresh().catch(() => {});
 // ?nostream=1 renders the same screen without the live connection, which is what the
 // screenshot harness needs: an open stream keeps the page from ever going idle.
 if (!query.get("nostream")) connectStream();
-setInterval(refresh, 5000);
+setInterval(() => { void refresh().catch(() => {}); }, 5000);
 
 // Deep links, used by the screenshot renders and handy for a bookmark.
 if (query.get("theme") === "light") applyTheme("light");
 if (query.get("view") === "settings") switchView("settings");
 if (query.get("view") === "log") switchView("log");
 if (query.get("view") === "report") switchView("report");
-fetch("/api/log").then((r) => r.json()).then((d) => renderFlawsPanel(d.flaws ?? [])).catch(() => {});
+void fetch("/api/log").then((r) => r.json()).then((d) => renderFlawsPanel(d.flaws ?? [])).catch(() => {});

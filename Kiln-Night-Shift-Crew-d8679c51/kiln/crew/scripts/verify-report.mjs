@@ -50,7 +50,9 @@ check(json.refusals_total === Object.keys(state.refused ?? {}).length, "refusals
 // 3. Fixed count is what state says, and each commit exists in git.
 const stateFixed = Object.values(state.issues).filter((issue) => ["fixed", "fixed_unverified"].includes(issue.status)).length;
 check(json.fixed === stateFixed, "fixed: report matches state.json", `${json.fixed} vs ${stateFixed}`);
-const log = execFileSync("git", ["log", "--format=%H", "-n", "500"], { encoding: "utf8" });
+const gitExe = ["C:\\Program Files\\Git\\cmd\\git.exe", "C:\\Program Files\\Git\\bin\\git.exe", "/usr/bin/git", "/usr/local/bin/git"].find((p) => existsSync(p));
+if (!gitExe) throw new Error("git binary not found in standard system directories");
+const log = execFileSync(gitExe, ["log", "--format=%H", "-n", "500"], { encoding: "utf8" });
 for (const commit of json.commits) {
   check(log.includes(String(commit.sha)), `commit ${String(commit.sha).slice(0, 7)} is in git log`, commit.file ?? "");
 }

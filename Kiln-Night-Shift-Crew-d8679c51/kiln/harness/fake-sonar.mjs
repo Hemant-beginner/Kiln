@@ -12,7 +12,7 @@
 //   CLOSES_ON_FIX     the issue key that closes once a "fix(" commit is the head
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const port = Number(process.env.PORT ?? 8799);
 const repo = process.env.REPO_DIR ?? process.cwd();
@@ -20,9 +20,11 @@ const issuesFile = process.env.ISSUES_FILE;
 const redOnSubject = (process.env.RED_ON_SUBJECT ?? "").split(",").map((part) => part.trim()).filter(Boolean);
 const closesOnFix = process.env.CLOSES_ON_FIX ?? "";
 
+const gitExe = ["C:\\Program Files\\Git\\cmd\\git.exe", "C:\\Program Files\\Git\\bin\\git.exe", "/usr/bin/git", "/usr/local/bin/git"].find((p) => existsSync(p));
 const headSubject = () => {
+  if (!gitExe) return "";
   try {
-    return execFileSync("git", ["log", "-1", "--format=%s"], { cwd: repo, encoding: "utf8" }).trim();
+    return execFileSync(gitExe, ["log", "-1", "--format=%s"], { cwd: repo, encoding: "utf8" }).trim();
   } catch {
     return "";
   }

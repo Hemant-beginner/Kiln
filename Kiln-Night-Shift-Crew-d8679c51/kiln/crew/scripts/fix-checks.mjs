@@ -4,7 +4,7 @@
 // Run from the crew folder: node scripts/fix-checks.mjs   (npm test)
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -80,7 +80,9 @@ try {
   mkdirSync(path.join(repo, "runs"), { recursive: true });
   writeFileSync(path.join(repo, "lib", "fix.mjs"), "export const fixed = true;\n");
   writeFileSync(path.join(repo, "runs", "night-shift.log"), "a run log, left untracked\n");
-  const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf8" });
+  const gitExe = ["C:\\Program Files\\Git\\cmd\\git.exe", "C:\\Program Files\\Git\\bin\\git.exe", "/usr/bin/git", "/usr/local/bin/git"].find((p) => existsSync(p));
+  if (!gitExe) throw new Error("git binary not found in standard system directories");
+  const git = (...args) => execFileSync(gitExe, args, { cwd: repo, encoding: "utf8" });
   git("init", "-q");
   git("config", "user.email", "self-test@example.invalid");
   git("config", "user.name", "self test");
