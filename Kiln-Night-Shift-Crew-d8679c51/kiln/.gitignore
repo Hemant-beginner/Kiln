@@ -1,3 +1,7 @@
 node_modules/
 .env
 app/dist/
+
+kiln-profile.json
+.mail-body.html
+ui-rs/target/

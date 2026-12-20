@@ -1,4 +1,19 @@
-import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Auto-load crew/.env when not already set in process.env (essential on Windows PowerShell).
+const envFile = resolve(dirname(fileURLToPath(import.meta.url)), "../.env");
+if (existsSync(envFile)) {
+  for (const line of readFileSync(envFile, "utf8").split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (!match) continue;
+    const [, key, raw] = match;
+    if (process.env[key] === undefined) {
+      process.env[key] = raw.replace(/^["']|["']$/g, "");
+    }
+  }
+}
 
 const num = (value, fallback) => {
   if (value === undefined || value === "") return fallback;

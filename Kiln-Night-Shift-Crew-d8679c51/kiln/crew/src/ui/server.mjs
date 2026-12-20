@@ -68,6 +68,8 @@ function saveEnv(updates) {
 
 loadEnv();
 const { cfg, paths } = await import("../config.mjs");
+const { buildReport, writeMorningReport } = await import("../report.mjs");
+const { CODES } = await import("../policy.mjs");
 
 // cfg is read once at import, so a saved setting is copied in here as well.
 function applyToCfg(updates) {
@@ -393,7 +395,8 @@ async function summary() {
   }
 
   const issues = Object.values(state?.issues ?? {});
-  const kept = issues.filter((issue) => issue.status === "fixed").length;
+  const kept = issues.filter((issue) => issue.status === "fixed" || issue.status === "fixed_unverified").length;
+  const unverified = issues.filter((issue) => issue.status === "fixed_unverified").length;
   const reverted = issues.filter((issue) => issue.status === "reverted").length;
 
   return {
@@ -406,6 +409,7 @@ async function summary() {
     order: order ?? null,
     counters: {
       kept,
+      unverified,
       reverted,
       refused: new Set([
         ...refused.map((row) => row.issueKey).filter(Boolean),
@@ -509,11 +513,137 @@ function resetRun() {
   return { reset: true, stopped: stopped.stopped, archived };
 }
 
+/* ------------------------------------------------------ log & report API */
+
+function analyzeLog(lines) {
+  const entries = [];
+  const flaws = [];
+  let prevCkpt = "";
+  let dupCkpts = 0;
+
+  for (let idx = 0; idx < lines.length; idx += 1) {
+    const raw = lines[idx];
+    const parsed = parseLogLine(raw);
+    const { at, event, args } = parsed;
+    let level = "info";
+    let tag = "INFO";
+
+    if (event === "round.checkpoint") {
+      level = "trace";
+      tag = "CKPT";
+      if (args === prevCkpt) {
+        dupCkpts += 1;
+        level = "warn";
+        tag = "DUP!";
+      }
+      prevCkpt = args;
+    } else {
+      prevCkpt = "";
+      if (event === "round.failed" || event === "gate.revert" || event.endsWith("spawn_failed") || event.endsWith("push.failed") || (event === "round.end" && args.includes("status=failed"))) {
+        level = "error";
+        tag = "FAIL";
+        flaws.push({ severity: "error", line: idx + 1, at, event, title: `${event}`, detail: args });
+      } else if (event === "fixer.refuse" || event === "scout.order.rejected") {
+        level = "orange";
+        tag = "RFUS";
+        flaws.push({ severity: "orange", line: idx + 1, at, event, title: `Change gate refused (${event})`, detail: args });
+      } else if (event === "gate.keep" && args.includes("still open")) {
+        level = "warn";
+        tag = "OPEN";
+        flaws.push({ severity: "warn", line: idx + 1, at, event, title: "Kept fix still open in SonarQube", detail: args });
+      } else if (event === "round.quiet" || event === "round.sleep" || event === "run.paused" || event === "resume.detected") {
+        level = "warn";
+        tag = event === "resume.detected" ? "RSM " : "WARN";
+      } else if (event === "gate.keep" || event === "fixer.commit" || event === "run.ended" || (event === "fixer.checks" && args.includes("all=true")) || (event === "round.end" && args.includes("succeeded"))) {
+        level = "ok";
+        tag = "OK";
+      } else if (event.startsWith("scout.") || event.startsWith("fixer.") || event.startsWith("gate.")) {
+        level = "agent";
+        tag = "STEP";
+      }
+    }
+    entries.push({ line: idx + 1, at, event, args, level, tag, raw });
+  }
+
+  if (dupCkpts > 0) {
+    flaws.unshift({
+      severity: "warn",
+      line: null,
+      at: null,
+      event: "round.checkpoint",
+      title: `${dupCkpts} duplicate consecutive checkpoint line(s)`,
+      detail: "Same superstep and nextNodeIds logged twice in a row."
+    });
+  }
+
+  return { entries, flaws };
+}
+
+function reportPayload() {
+  if (DEMO) {
+    const demoData = {
+      at: new Date().toISOString(),
+      span_hours: 0.5,
+      rounds: 3,
+      quiet_rounds: 0,
+      gate: { before: "OK", after: "OK", red: null },
+      fixed: 2,
+      fixed_unverified: 0,
+      reverted: 0,
+      failed_rounds: 0,
+      refused_changes: 0,
+      refusals_total: 6,
+      tirion_turns: 3,
+      cost_usd: 0.62,
+      flaws: [],
+      commits: [
+        { key: "AZ-7", sha: "cd4833f", file: "src/triage.js", rule: "javascript:S7773", status: "fixed" }
+      ]
+    };
+    return {
+      demo: true,
+      markdown: "# Morning report (demo)\n\n> 🟢 **2 fixes kept**, 0 reverted, 6 issues refused with reasons. Quality gate: 🟢 OK.\n",
+      data: demoData,
+      refusals: [],
+      codes: CODES,
+      stateIssues: {}
+    };
+  }
+  const built = buildReport();
+  const diskMd = readText(paths.report);
+  const diskJson = readJson(paths.reportJson);
+  return {
+    demo: false,
+    markdown: diskMd || built.markdown,
+    data: diskJson?.flaws ? diskJson : built.data,
+    refusals: refusals(),
+    codes: CODES,
+    stateIssues: readJson(paths.state)?.issues ?? {}
+  };
+}
+
+function logPayload() {
+  const lines = DEMO ? demoPayload().log : logLines(1000);
+  const { entries, flaws } = analyzeLog(lines);
+  return {
+    path: DEMO ? "demo" : paths.log,
+    totalLines: lines.length,
+    entries,
+    flaws
+  };
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "127.0.0.1"}`);
 
   try {
     if (url.pathname === "/api/summary") return json(res, await summary());
+    if (url.pathname === "/api/log") return json(res, logPayload());
+    if (url.pathname === "/api/report" && req.method === "GET") return json(res, reportPayload());
+    if (url.pathname === "/api/report/generate" && req.method === "POST") {
+      if (!DEMO) writeMorningReport();
+      return json(res, reportPayload());
+    }
     if (url.pathname === "/api/settings" && req.method === "GET") return json(res, settingsView());
     if (url.pathname === "/api/settings" && req.method === "POST") {
       const body = await bodyOf(req);

@@ -63,7 +63,7 @@ export async function issueByKey(key) {
 }
 
 export async function qualityGate() {
-  const data = await api("/api/quality-gates/project_status", { projectKey: cfg.sonarProject });
+  const data = await api("/api/qualitygates/project_status", { projectKey: cfg.sonarProject });
   const status = data.projectStatus ?? {};
   return {
     status: status.status ?? "NONE",

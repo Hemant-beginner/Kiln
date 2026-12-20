@@ -3,9 +3,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const file = resolve(process.argv[2] ?? "runs/night-shift.log");
-if (!existsSync(file)) {
-  console.error(`no log at ${file}`);
+const baseDir = resolve(process.cwd());
+const file = resolve(baseDir, process.argv[2] ?? "runs/night-shift.log");
+if (!file.startsWith(baseDir) || !existsSync(file)) {
+  console.error("no valid log file found inside workspace");
   process.exit(1);
 }
 

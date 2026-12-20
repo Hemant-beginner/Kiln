@@ -22,6 +22,11 @@
       </svg>
       <span id="branch">night-shift</span>
     </div>
+    <nav class="nav-tabs" id="nav-tabs">
+      <button class="nav-tab on" data-view="run" type="button">Live Crew</button>
+      <button class="nav-tab" data-view="log" type="button">Log &amp; Flaws <span class="nav-badge hidden" id="flaw-badge">0</span></button>
+      <button class="nav-tab" data-view="report" type="button">Morning Report</button>
+    </nav>
     <div class="top-right">
       <div class="run"><span class="live" id="live"></span><span id="run-label">No run yet</span></div>
       <div class="clock" id="clock">00:00:00</div>
@@ -91,6 +96,55 @@
             <span id="s-tokens" class="opt">no turns yet</span>
             <span class="acc" id="awake-state">awake —</span>
           </div>
+        </div>
+      </div>
+
+      <div class="view hidden" id="log-view">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">Night Shift Log &amp; Diagnostics</div>
+            <h1>Color-Coded Event Stream &amp; Flaw Finder</h1>
+          </div>
+          <div class="panel-actions">
+            <input class="field mono search-input" id="log-search" placeholder="Filter issue, file, rule, event...">
+            <div class="mini" id="log-refresh">Refresh</div>
+          </div>
+        </div>
+
+        <div class="flaws-panel" id="flaws-panel"></div>
+
+        <div class="filter-bar" id="log-filters">
+          <button class="fchip on" data-filter="all" type="button">All events</button>
+          <button class="fchip" data-filter="flaws" type="button">Flaws &amp; Warnings</button>
+          <button class="fchip" data-filter="refusals" type="button">Refusals</button>
+          <button class="fchip" data-filter="ok" type="button">Fixes &amp; Gate OK</button>
+          <button class="fchip" data-filter="agents" type="button">Agent Steps</button>
+          <label class="ckpt-toggle"><input type="checkbox" id="hide-ckpt" checked> Hide checkpoints</label>
+          <span class="filter-count mono" id="log-count">0 lines</span>
+        </div>
+
+        <div class="color-log mono" id="color-log"></div>
+      </div>
+
+      <div class="view hidden" id="report-view">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">Morning Report</div>
+            <h1 id="rep-title">Morning Report</h1>
+          </div>
+          <div class="panel-actions">
+            <div class="mini" id="rep-toggle-md">View Markdown</div>
+            <div class="mini primary" id="rep-generate">Regenerate Report</div>
+          </div>
+        </div>
+
+        <div class="rep-body" id="rep-body"></div>
+        <div class="rep-md-wrap hidden" id="rep-md-wrap">
+          <div class="rep-md-bar">
+            <span class="mono">runs/morning-report.md</span>
+            <div class="mini" id="rep-copy-md">Copy Markdown</div>
+          </div>
+          <pre class="rep-md-pre mono" id="rep-md-pre"></pre>
         </div>
       </div>
 

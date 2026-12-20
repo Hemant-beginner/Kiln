@@ -158,7 +158,7 @@ function describeReasons(entry) {
 export function renderDigest({ brief, generatedAt = new Date().toISOString() }) {
   const ranked = Array.isArray(brief.ranked) ? brief.ranked.slice(0, MAX_RANKED) : [];
   const byKind = brief.byKind ?? {};
-  const kinds = Object.keys(byKind).sort();
+  const kinds = Object.keys(byKind).sort((a, b) => a.localeCompare(b));
   const lines = [
     "# Workspace triage digest",
     "",

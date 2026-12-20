@@ -37,7 +37,13 @@ set -a; . ./crew/.env; set +a
 node crew/src/main.mjs
 ```
 
-The crew console is optional: `cd crew && npm run ui` serves http://127.0.0.1:7787. It reads the same `runs/` files while a run is going, can start or stop a run, and its Settings screen writes `crew/.env` - including the model provider (OpenCode Go is one of the presets) and the SonarQube token. See `crew/UI.md`.
+The crew console is optional: `cd crew && npm run ui` serves http://127.0.0.1:7787, or launch the **Rust Control Dashboard** (`crew/ui-rs/target/release/kiln-dashboard.exe --port 7878`) for first-signup onboarding, local PC log path configuration, color-coded Log & Flaw Diagnostics, Morning Report email/account delivery, and live Hackathon Readiness checks. See `crew/UI.md` and `crew/ui-rs/README.md`.
+
+Before starting the 6-hour run, verify everything with:
+
+```bash
+cd crew && node scripts/preflight.mjs
+```
 
 ## Prove it before the night
 
@@ -89,7 +95,7 @@ Demo video: `[FILL IN: link]`
 
 - Tirion `0.5.0.983+a793bae22837`
 - Omega `1.4.2` (`@future-agi/omega-core`)
-- Other AI tools: none besides Tirion and the Omega agents
+- Other AI tools: Antigravity / Gemini (assisted with the Rust UI dashboard, onboarding, and color-coded log/report diagnostics)
 
 ## What I would build next
 

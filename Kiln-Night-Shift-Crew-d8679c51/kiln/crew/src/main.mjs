@@ -1,14 +1,41 @@
+import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { cfg, paths, requireEnv } from "./config.mjs";
 import { log } from "./log.mjs";
 import { loadState, saveState } from "./state.mjs";
 import { resumeRound, runRound } from "./round.mjs";
 import { writeMorningReport } from "./report.mjs";
+import { deliverReport } from "./notify.mjs";
+
+const crewRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+function launchRustDashboard() {
+  if (process.env.KILN_NO_UI === "1" || process.argv.includes("--no-ui") || /fake-tirion/i.test(process.env.TIRION_BIN ?? "")) {
+    return;
+  }
+  const exeName = process.platform === "win32" ? "kiln-dashboard.exe" : "kiln-dashboard";
+  const exePath = join(crewRoot, "ui-rs", "target", "release", exeName);
+  if (!existsSync(exePath)) return;
+  const port = process.env.KILN_UI_PORT ?? "7878";
+  try {
+    const ui = spawn(exePath, ["--port", port, "--crew-dir", crewRoot], {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true
+    });
+    ui.unref();
+    log("ui.started", { url: `http://127.0.0.1:${port}`, bin: exeName });
+  } catch (err) {
+    log("ui.start_failed", { error: String(err.message ?? err).slice(0, 160) });
+  }
+}
 
 requireEnv(["SONAR_TOKEN", "SONAR_PROJECT"]);
 mkdirSync(paths.orders, { recursive: true });
 mkdirSync(paths.checkpoints, { recursive: true });
+launchRustDashboard();
 
 const state = loadState();
 
@@ -93,6 +120,12 @@ const nextIndex = nextRoundIndex();
 // The report is written first so the last line of the log is the run's verdict:
 // verify-run reads the last row and the self-test reads tail -1, and both expect it.
 writeMorningReport();
+try {
+  const delivery = await deliverReport();
+  log("report.delivered", { ok: delivery.ok, method: delivery.method, detail: delivery.error ?? delivery.to ?? "synced" });
+} catch (err) {
+  log("report.delivery_failed", { error: String(err.message ?? err).slice(0, 200) });
+}
 if (stopReason === "window") {
   log("run.ended", { until: state.until, rounds: readdirSync(paths.checkpoints).filter((name) => name.endsWith(".json")).length, status: "completed" });
 } else {

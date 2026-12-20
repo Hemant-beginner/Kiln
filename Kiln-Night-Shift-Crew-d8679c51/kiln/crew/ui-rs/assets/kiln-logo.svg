@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="kiln-g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EF4444"/>
+    </linearGradient>
+    <linearGradient id="moon-g" x1="20" y1="16" x2="46" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#0F141E" stroke="#263042" stroke-width="2"/>
+  <path d="M38 15C28.6 15 21 22.6 21 32C21 41.4 28.6 49 38 49C41.4 49 44.5 48 47.1 46.3C41.4 45.6 37 40.7 37 34.8C37 28.4 42.2 23.2 48.6 23.2C45.9 18.3 42.2 15 38 15Z" fill="url(#moon-g)"/>
+  <circle cx="45" cy="20" r="3" fill="url(#kiln-g)"/>
+  <path d="M16 42L22 36L27 40L34 31" stroke="#5EC98A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

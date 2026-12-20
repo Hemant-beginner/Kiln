@@ -117,14 +117,34 @@ document.addEventListener("visibilitychange", () => {
 /* ------------------------------------------------------------------- views */
 
 const runView = $("run-view");
+const logView = $("log-view");
+const reportView = $("report-view");
 const settingsView = $("settings-view");
 const gear = $("gear");
-function showSettings(on) {
-  runView.classList.toggle("hidden", on);
-  settingsView.classList.toggle("hidden", !on);
-  gear.classList.toggle("on", on);
+const navTabs = $("nav-tabs");
+let currentView = "run";
+
+function switchView(name) {
+  currentView = name;
+  runView.classList.toggle("hidden", name !== "run");
+  logView.classList.toggle("hidden", name !== "log");
+  reportView.classList.toggle("hidden", name !== "report");
+  settingsView.classList.toggle("hidden", name !== "settings");
+  gear.classList.toggle("on", name === "settings");
+  for (const btn of navTabs.querySelectorAll(".nav-tab")) {
+    btn.classList.toggle("on", btn.dataset.view === name);
+  }
+  if (name === "log") loadLogView();
+  if (name === "report") loadReportView();
 }
-gear.addEventListener("click", () => showSettings(settingsView.classList.contains("hidden")));
+function showSettings(on) {
+  switchView(on ? "settings" : "run");
+}
+gear.addEventListener("click", () => switchView(currentView === "settings" ? "run" : "settings"));
+navTabs.addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-view]");
+  if (btn) switchView(btn.dataset.view);
+});
 
 /* -------------------------------------------------------------- formatting */
 
@@ -286,13 +306,24 @@ function renderOrder(summary) {
   $("tabs").innerHTML = tabs.join("");
 }
 
+function eventLevel(event, args) {
+  if (event === "round.checkpoint") return "trace";
+  if (event === "round.failed" || event === "gate.revert" || event.endsWith("spawn_failed") || event.endsWith("push.failed") || (event === "round.end" && /status=failed/.test(args))) return "error";
+  if (event === "fixer.refuse" || event === "scout.order.rejected") return "orange";
+  if ((event === "gate.keep" && /still open/.test(args)) || event === "round.quiet" || event === "round.sleep" || event === "run.paused" || event === "resume.detected") return "warn";
+  if (event === "gate.keep" || event === "fixer.commit" || event === "run.ended" || (event === "fixer.checks" && /all=true/.test(args)) || (event === "round.end" && /succeeded/.test(args))) return "ok";
+  if (event.startsWith("scout.") || event.startsWith("fixer.") || event.startsWith("gate.")) return "agent";
+  return "info";
+}
+
 function renderActivity(summary) {
   const lines = (summary.log ?? []).slice(-6);
   $("log").innerHTML = lines.map((line, index) => {
     const parsed = parseLine(line);
+    const lvl = eventLevel(parsed.event, parsed.args);
     const hot = index === lines.length - 1 ? "hot" : "";
     const caret = index === lines.length - 1 ? '<span class="caret"></span>' : "";
-    return `<div><span class="t">${esc(parsed.at.slice(11, 23))}</span> <span class="e ${hot}">${esc(parsed.event)}</span> <span class="a">${esc(parsed.args)}</span>${caret}</div>`;
+    return `<div class="log-line lvl-${lvl}"><span class="t">${esc(parsed.at.slice(11, 23))}</span> <span class="e ${hot}">${esc(parsed.event)}</span> <span class="a">${esc(parsed.args)}</span>${caret}</div>`;
   }).join("") || `<div><span class="a">no events yet</span></div>`;
 }
 
@@ -405,6 +436,243 @@ $("idle-awake").addEventListener("change", (event) => {
   keepAwakeOn ? holdAwake() : releaseAwake();
 });
 
+/* ----------------------------------------------------- log & flaw diagnostics */
+
+let cachedLog = null;
+let activeLogFilter = "all";
+
+async function loadLogView() {
+  try {
+    const res = await fetch("/api/log");
+    cachedLog = await res.json();
+    renderFlawsPanel(cachedLog.flaws ?? []);
+    renderColorLog();
+  } catch {
+    $("color-log").innerHTML = `<div class="empty">Could not load runs/night-shift.log</div>`;
+  }
+}
+
+function renderFlawsPanel(flaws) {
+  const badge = $("flaw-badge");
+  if (badge) {
+    badge.textContent = String(flaws.length);
+    badge.classList.toggle("hidden", flaws.length === 0);
+  }
+  const panel = $("flaws-panel");
+  if (!panel) return;
+  if (flaws.length === 0) {
+    panel.innerHTML = `<div class="flaws-banner clean"><span><strong>No flaws detected</strong> — All logged rounds, checkpoints, and gate checks look clean.</span></div>`;
+    return;
+  }
+  panel.innerHTML = `
+    <div class="flaws-banner has-flaws">
+      <span><strong>${flaws.length} ${flaws.length === 1 ? "flaw" : "flaws"} detected in Kiln run</strong> — Review the highlighted items below to see what failed, was refused, or stayed open.</span>
+    </div>
+    <div class="flaw-list">
+      ${flaws.slice(0, 8).map((f) => `
+        <div class="flaw-card ${esc(f.severity)}">
+          <div class="flaw-top">
+            <span>${esc(f.title)}</span>
+            <span class="flaw-code mono">${f.line ? `L${f.line}` : esc(f.event)}</span>
+          </div>
+          <div class="flaw-detail mono">${esc(f.detail)}</div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function renderColorLog() {
+  if (!cachedLog) return;
+  const search = ($("log-search")?.value ?? "").trim().toLowerCase();
+  const hideCkpt = Boolean($("hide-ckpt")?.checked);
+  const filtered = (cachedLog.entries ?? []).filter((e) => {
+    if (hideCkpt && e.event === "round.checkpoint" && e.level === "trace") return false;
+    if (activeLogFilter === "flaws" && !["error", "orange", "warn"].includes(e.level)) return false;
+    if (activeLogFilter === "refusals" && !["orange"].includes(e.level) && !/refuse|P0\d|D0\d/.test(e.raw)) return false;
+    if (activeLogFilter === "ok" && e.level !== "ok") return false;
+    if (activeLogFilter === "agents" && e.level !== "agent") return false;
+    if (search && !e.raw.toLowerCase().includes(search)) return false;
+    return true;
+  });
+  $("log-count").textContent = `${filtered.length} / ${cachedLog.totalLines ?? 0} lines`;
+  $("color-log").innerHTML = filtered.map((e) => `
+    <div class="clog-row lvl-${esc(e.level)}">
+      <span class="clog-ln">${e.line}</span>
+      <span class="clog-ts">${esc(e.at ? e.at.slice(11, 23) : "")}</span>
+      <span class="clog-tag">${esc(e.tag)}</span>
+      <span class="clog-ev">${esc(e.event)}</span>
+      <span class="clog-args">${esc(e.args)}</span>
+    </div>
+  `).join("") || `<div class="empty">No matching log lines.</div>`;
+}
+
+$("log-filters")?.addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-filter]");
+  if (!btn) return;
+  activeLogFilter = btn.dataset.filter;
+  for (const el of $("log-filters").querySelectorAll(".fchip")) el.classList.toggle("on", el === btn);
+  renderColorLog();
+});
+$("hide-ckpt")?.addEventListener("change", renderColorLog);
+$("log-search")?.addEventListener("input", renderColorLog);
+$("log-refresh")?.addEventListener("click", loadLogView);
+
+/* ----------------------------------------------------------- morning report */
+
+let reportMdMode = false;
+let lastReportMd = "";
+
+async function loadReportView() {
+  try {
+    const res = await fetch("/api/report");
+    const rep = await res.json();
+    renderReport(rep);
+  } catch {
+    $("rep-body").innerHTML = `<div class="empty">Could not load morning report.</div>`;
+  }
+}
+
+function renderReport(rep) {
+  const d = rep.data ?? {};
+  const codes = rep.codes ?? {};
+  const refusals = rep.refusals ?? [];
+  const stateIssues = rep.stateIssues ?? {};
+  lastReportMd = rep.markdown ?? "";
+  $("rep-md-pre").textContent = lastReportMd;
+  $("rep-title").textContent = `Morning Report · ${d.at ? d.at.slice(0, 10) : "Current Session"}`;
+
+  const gateAfter = d.gate?.after ?? "unknown";
+  const gateBefore = d.gate?.before ?? "unknown";
+  const hasErr = (d.reverted ?? 0) + (d.failed_rounds ?? 0) > 0 || gateAfter === "ERROR";
+  const hasWarn = (d.fixed_unverified ?? 0) > 0 || (d.refused_changes ?? 0) > 0;
+  const headlineClass = hasErr ? "err" : hasWarn ? "warn" : "ok";
+  const closedCount = Math.max(0, (d.fixed ?? 0) - (d.fixed_unverified ?? 0));
+
+  const byCode = new Map();
+  for (const r of refusals) {
+    const list = byCode.get(r.code) ?? [];
+    list.push(r);
+    byCode.set(r.code, list);
+  }
+
+  const unverifiedRows = Object.entries(stateIssues).filter(([, v]) => v.status === "fixed_unverified");
+  const revertedRows = Object.entries(stateIssues).filter(([, v]) => v.status === "reverted");
+  const refusedChangeRows = Object.entries(stateIssues).filter(([, v]) => v.status === "refused_change");
+
+  $("rep-body").innerHTML = `
+    <div class="rep-headline ${headlineClass}">
+      <div>
+        <div style="font-size:14px;font-weight:600">
+          ${d.fixed ?? 0} fix(es) kept · ${d.reverted ?? 0} reverted · ${d.refusals_total ?? 0} refused
+        </div>
+        <div style="font-size:12px;color:var(--dim);margin-top:3px">
+          ${d.rounds ?? 0} rounds over ${d.span_hours ?? "?"} hours (${d.quiet_rounds ?? 0} quiet) · Gate: ${esc(gateBefore)} → ${esc(gateAfter)}
+        </div>
+      </div>
+      <span class="pill ${gateAfter === "OK" ? "green" : gateAfter === "ERROR" ? "red" : "amber"}">
+        Quality Gate: ${esc(gateAfter)}
+      </span>
+    </div>
+
+    <div class="rep-kpis">
+      <div class="kpi green"><div class="k-lbl">Fixed &amp; Closed</div><div class="k-val">${closedCount}</div></div>
+      <div class="kpi amber"><div class="k-lbl">Still Open (Unverified)</div><div class="k-val">${d.fixed_unverified ?? 0}</div></div>
+      <div class="kpi red"><div class="k-lbl">Reverted / Failed</div><div class="k-val">${(d.reverted ?? 0) + (d.failed_rounds ?? 0)}</div></div>
+      <div class="kpi orange"><div class="k-lbl">Refused (Policy/Diff)</div><div class="k-val">${d.refusals_total ?? 0}</div></div>
+      <div class="kpi blue"><div class="k-lbl">Tirion Turns</div><div class="k-val">${d.tirion_turns ?? 0}</div></div>
+      <div class="kpi blue"><div class="k-lbl">Cost (USD)</div><div class="k-val">${d.cost_usd != null ? `$${Number(d.cost_usd).toFixed(2)}` : "n/a"}</div></div>
+    </div>
+
+    ${(d.flaws ?? []).length ? `
+      <div class="rep-sec">
+        <div class="rep-sec-hd"><span>Detected Flaws in Kiln Run</span><span class="pill amber">${d.flaws.length} item(s)</span></div>
+        <div class="rep-sec-body">
+          ${d.flaws.map((f) => `
+            <div class="flaw-card ${esc(f.severity)}">
+              <div class="flaw-top"><span>${esc(f.title)}</span><span class="flaw-code mono">${esc(f.code)}</span></div>
+              <div class="flaw-detail mono">${esc(f.detail)}</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    ` : ""}
+
+    <div class="rep-sec">
+      <div class="rep-sec-hd"><span>What Changed</span><span class="pill green">${(d.commits ?? []).length} commit(s)</span></div>
+      <div class="rep-sec-body">
+        ${(d.commits ?? []).length === 0 ? `<div style="color:var(--dim)">No commits kept in this session.</div>` : `
+          <table class="rep-table">
+            <thead><tr><th>Commit</th><th>Issue</th><th>File</th><th>Rule</th><th>SonarQube Status</th></tr></thead>
+            <tbody>
+              ${d.commits.map((c) => `
+                <tr>
+                  <td class="mono">${esc(String(c.sha ?? "").slice(0, 7))}</td>
+                  <td class="mono">${esc(c.key)}</td>
+                  <td class="mono">${esc(c.file ?? "")}</td>
+                  <td class="mono">${esc(c.rule ?? "")}</td>
+                  <td><span class="pill ${c.status === "fixed_unverified" ? "amber" : "green"}">${c.status === "fixed_unverified" ? "Still Open" : "Closed"}</span></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `}
+      </div>
+    </div>
+
+    <div class="rep-sec">
+      <div class="rep-sec-hd"><span>What It Refused</span><span class="pill orange">${refusals.length} row(s)</span></div>
+      <div class="rep-sec-body">
+        ${byCode.size === 0 ? `<div style="color:var(--dim)">No refusals recorded.</div>` : `
+          <table class="rep-table">
+            <thead><tr><th>Code</th><th>Count</th><th>Policy Reason</th><th>Example</th></tr></thead>
+            <tbody>
+              ${[...byCode.entries()].map(([code, rows]) => `
+                <tr>
+                  <td><span class="pill ${code === "P01" ? "red" : code.startsWith("D") ? "orange" : "amber"} mono">${esc(code)}</span></td>
+                  <td class="mono">${rows.length}</td>
+                  <td>${esc(codes[code] ?? rows[0]?.reason ?? "")}</td>
+                  <td class="mono">${esc(rows[0]?.issueKey ?? "")} · ${esc(rows[0]?.file ?? "")}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `}
+      </div>
+    </div>
+
+    ${(unverifiedRows.length || revertedRows.length || refusedChangeRows.length) ? `
+      <div class="rep-sec">
+        <div class="rep-sec-hd"><span>Needs Attention &amp; Refused Changes</span><span class="pill red">${unverifiedRows.length + revertedRows.length + refusedChangeRows.length}</span></div>
+        <div class="rep-sec-body">
+          ${revertedRows.map(([k, v]) => `<div><span class="pill red">Reverted</span> <span class="mono">${esc(k)}</span> · ${esc(v.file ?? "")} — ${esc(v.reason ?? "")}</div>`).join("")}
+          ${refusedChangeRows.map(([k, v]) => `<div><span class="pill orange">Diff Refused (${esc(v.code ?? "")})</span> <span class="mono">${esc(k)}</span> · ${esc(v.reason ?? "")}</div>`).join("")}
+          ${unverifiedRows.map(([k, v]) => `<div><span class="pill amber">Still Open</span> <span class="mono">${esc(k)}</span> · ${esc(v.file ?? "")}</div>`).join("")}
+        </div>
+      </div>
+    ` : ""}
+  `;
+}
+
+$("rep-toggle-md")?.addEventListener("click", () => {
+  reportMdMode = !reportMdMode;
+  $("rep-body").classList.toggle("hidden", reportMdMode);
+  $("rep-md-wrap").classList.toggle("hidden", !reportMdMode);
+  $("rep-toggle-md").textContent = reportMdMode ? "View Dashboard" : "View Markdown";
+});
+$("rep-copy-md")?.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(lastReportMd);
+    $("rep-copy-md").textContent = "Copied!";
+    setTimeout(() => { $("rep-copy-md").textContent = "Copy Markdown"; }, 1500);
+  } catch {}
+});
+$("rep-generate")?.addEventListener("click", async () => {
+  const res = await fetch("/api/report/generate", { method: "POST" });
+  const rep = await res.json();
+  renderReport(rep);
+});
+
 /* ------------------------------------------------------------------ refresh */
 
 async function refresh() {
@@ -455,4 +723,7 @@ setInterval(refresh, 5000);
 
 // Deep links, used by the screenshot renders and handy for a bookmark.
 if (query.get("theme") === "light") applyTheme("light");
-if (query.get("view") === "settings") showSettings(true);
+if (query.get("view") === "settings") switchView("settings");
+if (query.get("view") === "log") switchView("log");
+if (query.get("view") === "report") switchView("report");
+fetch("/api/log").then((r) => r.json()).then((d) => renderFlawsPanel(d.flaws ?? [])).catch(() => {});

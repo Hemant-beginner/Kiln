@@ -9,7 +9,12 @@
     "drill": "node scripts/gate-drill.mjs",
     "report-check": "node scripts/verify-report.mjs",
     "test": "node scripts/fix-checks.mjs",
-    "self-test": "bash scripts/self-test.sh"
+    "self-test": "bash scripts/self-test.sh",
+    "ui": "node src/ui/server.mjs",
+    "ui:rust": "cargo run --manifest-path ui-rs/Cargo.toml --",
+    "preflight": "node scripts/preflight.mjs",
+    "pretty-log": "node scripts/pretty-log.mjs",
+    "pretty-report": "node scripts/pretty-log.mjs --report"
   },
   "dependencies": {
     "@future-agi/omega-core": "^1.0.1"

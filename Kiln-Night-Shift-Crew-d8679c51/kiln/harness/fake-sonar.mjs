@@ -56,7 +56,7 @@ createServer((req, res) => {
     return json(res, 200, { total: rows.length, issues: rows, paging: { pageIndex: 1, pageSize: 100, total: rows.length } });
   }
 
-  if (url.pathname === "/api/quality-gates/project_status") {
+  if (url.pathname === "/api/qualitygates/project_status" || url.pathname === "/api/quality-gates/project_status") {
     const red = redOnSubject.some((prefix) => headSubject().startsWith(prefix));
     const status = red ? "ERROR" : "OK";
     return json(res, 200, {

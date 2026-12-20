@@ -1,0 +1,9 @@
+[package]
+name = "kiln-dashboard"
+version = "0.1.0"
+edition = "2021"
+description = "Rust UI dashboard, onboarding, color-coded log/report viewer, and email/account delivery server for Kiln Night Shift"
+
+[[bin]]
+name = "kiln-dashboard"
+path = "src/main.rs"

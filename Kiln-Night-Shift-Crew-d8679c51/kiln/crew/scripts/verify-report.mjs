@@ -5,9 +5,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { qualityGate } from "../src/sonar.mjs";
 
+const safe = (v) => String(v ?? "").replace(/[\r\n\t]+/g, " ");
 const fails = [];
 const check = (ok, label, detail = "") => {
-  console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? ` - ${detail}` : ""}`);
+  console.log(`${ok ? "ok  " : "FAIL"} ${safe(label)}${detail ? ` - ${safe(detail)}` : ""}`);
   if (!ok) fails.push(label);
 };
 

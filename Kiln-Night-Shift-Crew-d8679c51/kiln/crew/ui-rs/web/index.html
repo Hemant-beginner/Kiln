@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiln Night Shift — Rust Control Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="theme-dark">
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/kiln-logo.svg" alt="Kiln Logo" class="logo">
+      <div>
+        <div class="brand-name">Kiln <span class="rust-pill">Rust UI</span></div>
+        <div class="brand-sub">Autonomous Night Shift Crew · Tirion + Omega + SonarQube</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-btn on" data-tab="report" type="button">Morning Report</button>
+      <button class="nav-btn" data-tab="logs" type="button">Log &amp; Flaws <span class="badge hidden" id="flaw-badge">0</span></button>
+      <button class="nav-btn" data-tab="hackathon" type="button">Hackathon Audit <span class="badge warn hidden" id="hack-badge">0</span></button>
+      <button class="nav-btn" data-tab="account" type="button">Account &amp; Paths</button>
+    </nav>
+
+    <div class="top-actions">
+      <span class="user-chip" id="user-chip">Not connected</span>
+      <button class="btn" id="theme-btn" type="button">Light Mode</button>
+      <button class="btn primary" id="send-now-btn" type="button">Send Report</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- TAB 1: MORNING REPORT -->
+    <section class="tab-view" id="tab-report">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Morning Digest</div>
+          <h1>Color-Coded Morning Report</h1>
+        </div>
+        <div class="actions">
+          <button class="btn" id="toggle-md-btn" type="button">View Markdown</button>
+          <button class="btn" id="regen-btn" type="button">Regenerate</button>
+          <button class="btn primary" id="send-report-btn" type="button">Email / Send Report</button>
+        </div>
+      </div>
+      <div id="delivery-banner" class="banner hidden"></div>
+      <div id="report-dashboard" class="stack"></div>
+      <div id="report-md-box" class="hidden">
+        <pre id="report-md-pre" class="md-pre"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 2: COLOR-CODED LOG & FLAWS -->
+    <section class="tab-view hidden" id="tab-logs">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Night-Shift Log &amp; Diagnostics</div>
+          <h1>Color-Coded Event Stream &amp; Flaw Finder</h1>
+        </div>
+        <div class="actions">
+          <input id="log-search" class="input mono" placeholder="Search issue, file, rule, event...">
+          <button class="btn" id="refresh-log-btn" type="button">Refresh</button>
+        </div>
+      </div>
+      <div id="flaws-box" class="stack"></div>
+      <div class="filter-row" id="log-filters">
+        <button class="chip on" data-f="all" type="button">All</button>
+        <button class="chip" data-f="flaws" type="button">Flaws &amp; Warnings</button>
+        <button class="chip" data-f="ok" type="button">Fixes &amp; Gate OK</button>
+        <button class="chip" data-f="agent" type="button">Agent Steps</button>
+        <label class="chk"><input type="checkbox" id="hide-ckpt" checked> Hide checkpoints</label>
+        <span class="muted mono" id="log-count" style="margin-left:auto">0 lines</span>
+      </div>
+      <div id="log-stream" class="log-stream mono"></div>
+    </section>
+
+    <!-- TAB 3: HACKATHON AUDIT -->
+    <section class="tab-view hidden" id="tab-hackathon">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">WeMakeDevs Night Shift (Dec 17–23, 2026)</div>
+          <h1>Hackathon Readiness &amp; Gap Audit</h1>
+        </div>
+        <div class="actions">
+          <a class="btn" href="https://www.wemakedevs.org/hackathons/nightshift" target="_blank" rel="noreferrer">Open Hackathon Page</a>
+        </div>
+      </div>
+      <div id="hackathon-list" class="stack"></div>
+    </section>
+
+    <!-- TAB 4: ACCOUNT & LOCAL PATHS -->
+    <section class="tab-view hidden" id="tab-account">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Connected Account &amp; Local Storage</div>
+          <h1>Report Delivery &amp; PC Log Paths</h1>
+        </div>
+      </div>
+      <div id="account-form-host"></div>
+    </section>
+  </main>
+</div>
+
+<!-- FIRST-SIGNUP / ONBOARDING MODAL -->
+<div class="modal-backdrop hidden" id="onboard-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <img src="/assets/kiln-logo.svg" alt="Kiln" class="logo-sm">
+      <div>
+        <h2>Welcome to Kiln Night Shift</h2>
+        <p>First-time setup: connect your account/email for morning reports and choose where logs are kept on your PC.</p>
+      </div>
+    </div>
+    <div id="onboard-form-host"></div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

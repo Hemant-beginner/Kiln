@@ -62,9 +62,12 @@ log line carries a blinking cursor, so there is always motion on screen.
 
 | Route | Purpose |
 |---|---|
-| `GET /api/summary` | everything the screen draws, in one object |
+| `GET /api/summary` | everything the Live Crew screen draws, in one object |
+| `GET /api/log` | color-classified `runs/night-shift.log` entries and automatic Kiln flaw diagnostics |
+| `GET /api/report` | structured Morning Report data, `runs/morning-report.md`, and refusals |
+| `POST /api/report/generate` | regenerates `runs/morning-report.md` and `runs/morning-report.json` |
 | `GET /api/settings` / `POST /api/settings` | read or write the settings above |
-| `POST /api/run` `{action:"start"\|"stop"}` | start or stop the crew |
+| `POST /api/run` `{action:"start"\|"stop"\|"reset"}` | start, stop, or reset the crew |
 | `GET /api/events` | server-sent events with the newest log lines |
 
 The server binds to `127.0.0.1` by default. It has no authentication, so leave it there

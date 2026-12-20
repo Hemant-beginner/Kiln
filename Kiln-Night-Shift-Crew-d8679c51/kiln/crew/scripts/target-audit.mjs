@@ -19,24 +19,26 @@ const refused = rows.filter((row) => row.verdict === "refuse");
 const byCode = {};
 for (const row of refused) byCode[row.code] = (byCode[row.code] ?? 0) + 1;
 
-const gate = await qualityGate().catch((error) => ({ status: `unreadable: ${error.message}` }));
+const safe = (v) => String(v ?? "").replace(/[\r\n\t]+/g, " ");
+
+const gate = await qualityGate().catch((error) => ({ status: `unreadable: ${safe(error.message)}` }));
 const period = await newCodePeriod();
 
-console.log(`project      ${cfg.sonarProject}`);
-console.log(`dashboard    ${projectUrl()}`);
-console.log(`gate now     ${gate.status}`);
-console.log(`new code     ${period ? `${period.type}${period.value ? ` (${period.value})` : ""}` : "could not read"}`);
+console.log(`project      ${safe(cfg.sonarProject)}`);
+console.log(`dashboard    ${safe(projectUrl())}`);
+console.log(`gate now     ${safe(gate.status)}`);
+console.log(`new code     ${period ? `${safe(period.type)}${period.value ? ` (${safe(period.value)})` : ""}` : "could not read"}`);
 console.log("");
 console.log(`open issues  ${rows.length}`);
 console.log(`accepted     ${accepted.length}`);
 console.log(`refused      ${refused.length}`);
 for (const [code, count] of Object.entries(byCode).sort((a, b) => b[1] - a[1])) {
-  console.log(`  ${code}       ${count}  ${CODES[code] ?? ""}`);
+  console.log(`  ${safe(code)}       ${count}  ${safe(CODES[code] ?? "")}`);
 }
 console.log("");
 console.log("the five the crew would take first:");
 for (const row of accepted.slice(0, 5)) {
-  console.log(`  ${row.key}  ${row.rule}  ${row.type} ${row.severity}  ${row.effort ?? "?"}  ${row.file}`);
+  console.log(`  ${safe(row.key)}  ${safe(row.rule)}  ${safe(row.type)} ${safe(row.severity)}  ${safe(row.effort ?? "?")}  ${safe(row.file)}`);
 }
 console.log("");
 console.log(`policy limits  effort<=${policySummary().limits.maxEffortMin}min, ${policySummary().limits.maxDiffFiles} file, ${policySummary().limits.maxDiffLines} lines`);

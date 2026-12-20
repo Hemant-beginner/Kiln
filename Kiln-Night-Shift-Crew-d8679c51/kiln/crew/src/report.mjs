@@ -75,34 +75,35 @@ export function buildReport() {
   const gateBefore = state.gate.first ?? "unknown";
   const gateAfter = state.gate.last ?? "unknown";
   const gateRed = state.gate.red ?? null;
+  const gateBadge = gateAfter === "OK" ? "🟢 OK" : gateAfter === "ERROR" ? "🔴 ERROR" : `🟡 ${gateAfter}`;
   const headline =
     kept.length + keptUnverified.length === 0 && reverted.length === 0
-      ? `No fix landed tonight. ${refusals.length} issues were refused with reasons, and none of them are hidden.`
-      : `${kept.length + keptUnverified.length} ${kept.length + keptUnverified.length === 1 ? "fix" : "fixes"} kept, ${reverted.length} reverted, ${refusals.length} issues refused with reasons. Quality gate: ${gateAfter} on the default branch.`;
+      ? `🟡 **No fix landed tonight.** ${refusals.length} issues were refused with reasons, and none of them are hidden.`
+      : `${reverted.length + failures.length > 0 ? "🟡" : "🟢"} **${kept.length + keptUnverified.length} ${kept.length + keptUnverified.length === 1 ? "fix" : "fixes"} kept**, ${reverted.length} reverted, ${refusals.length} issues refused with reasons. Quality gate: ${gateBadge} on the default branch.`;
 
   const lines = [];
   lines.push(`# Morning report: ${(last ?? new Date().toISOString()).slice(0, 10)}`);
   lines.push("");
-  lines.push(headline);
+  lines.push(`> ${headline}`);
   lines.push("");
 
   const needs = [];
   for (const [key, issue] of keptUnverified) {
-    needs.push(`\`${key}\` was fixed and the gate held, but the issue is still open in SonarQube. Check it: ${issue.file ?? ""}`.trim());
+    needs.push(`🟡 **Unverified fix** — \`${key}\` was fixed and the gate held, but the issue is still open in SonarQube. Check it: \`${issue.file ?? ""}\``.trim());
   }
   const security = groups.find((group) => group.code === "P01");
   if (security) {
     needs.push(
       security.count === 1
-        ? "1 security finding was refused and is still open. It needs a person, not an agent."
-        : `${security.count} security findings were refused and are still open. They need a person, not an agent.`
+        ? "🔴 **Security finding** — 1 security finding was refused and is still open. It needs a person, not an agent."
+        : `🔴 **Security findings** — ${security.count} security findings were refused and are still open. They need a person, not an agent.`
     );
   }
   if (kept.length + keptUnverified.length > 0) {
     const count = kept.length + keptUnverified.length;
-    needs.push(count === 1 ? "Read the commit below before anyone else sees the branch." : `Read the ${count} commits below before anyone else sees the branch.`);
+    needs.push(count === 1 ? "🔵 **Review commit** — Read the commit below before anyone else sees the branch." : `🔵 **Review commits** — Read the ${count} commits below before anyone else sees the branch.`);
   }
-  if (needs.length === 0) needs.push("Nothing. Read the refusals if you want to know what it declined.");
+  if (needs.length === 0) needs.push("🟢 **All clear** — Nothing needs attention. Read the refusals if you want to know what it declined.");
 
   lines.push(`## Needs you (${needs.length})`);
   lines.push("");
@@ -114,8 +115,9 @@ export function buildReport() {
   const changed = [...kept, ...keptUnverified];
   if (changed.length === 0) lines.push("_Nothing._");
   for (const [key, issue] of changed) {
-    const flag = issue.status === "fixed_unverified" ? " (issue still open)" : "";
-    lines.push(`- \`${String(issue.commit ?? "").slice(0, 7)}\` ${issue.file ?? ""} - ${issue.rule ?? ""} - ${String(issue.why ?? "").slice(0, 90)}${flag}`);
+    const badge = issue.status === "fixed_unverified" ? "🟡" : "🟢";
+    const flag = issue.status === "fixed_unverified" ? " *(issue still open)*" : "";
+    lines.push(`- ${badge} \`${String(issue.commit ?? "").slice(0, 7)}\` \`${issue.file ?? ""}\` — **${issue.rule ?? ""}** — ${String(issue.why ?? "").slice(0, 90)}${flag}`);
   }
   lines.push("");
 
@@ -124,31 +126,32 @@ export function buildReport() {
   if (groups.length === 0) lines.push("_Nothing._");
   for (const group of groups) {
     const example = group.examples[0];
-    lines.push(`- ${group.count} x ${CODES[group.code] ?? group.code}${example ? ` - e.g. \`${example.issueKey}\` in ${example.file ?? "unknown file"}` : ""}`);
+    const badge = group.code === "P01" ? "🔴" : group.code.startsWith("D") ? "🟠" : "🟡";
+    lines.push(`- ${badge} **${group.count} × \`${group.code}\`** ${CODES[group.code] ?? group.code}${example ? ` — e.g. \`${example.issueKey}\` in \`${example.file ?? "unknown file"}\`` : ""}`);
   }
   const policyGroup = groups.find((group) => group.examples[0]?.kind === "policy") ?? groups[0];
   const quoted = policyGroup?.examples[0];
   if (quoted?.reason) {
     lines.push("");
-    lines.push(`The most common policy reason, in the crew's words: ${String(quoted.reason).slice(0, 200)}`);
+    lines.push(`> **Top policy reason:** ${String(quoted.reason).slice(0, 200)}`);
   }
   lines.push("");
 
   lines.push(`## What broke (${reverted.length + failures.length})`);
   lines.push("");
-  if (reverted.length === 0 && failures.length === 0) lines.push("_Nothing._");
+  if (reverted.length === 0 && failures.length === 0) lines.push("🟢 _Nothing broke._");
   for (const [key, issue] of reverted) {
-    lines.push(`- \`${key}\` reverted: ${String(issue.reason ?? "the gate did not hold").slice(0, 160)} (the gate was ${issue.gate ?? "not read"})`);
+    lines.push(`- 🔴 \`${key}\` **reverted**: ${String(issue.reason ?? "the gate did not hold").slice(0, 160)} (the gate was \`${issue.gate ?? "not read"}\`)`);
   }
   for (const failure of failures.slice(0, 4)) {
-    lines.push(`- ${failure.round ?? "a round"} failed: ${String(failure.error ?? "").slice(0, 140)}`);
+    lines.push(`- 🔴 **${failure.round ?? "a round"} failed**: ${String(failure.error ?? "").slice(0, 140)}`);
   }
   lines.push("");
 
   lines.push("## What it cost");
   lines.push("");
-  lines.push(`- ${plural(tirion.length, "Tirion turn", "Tirion turns")}, ${tokensKnown ? `${tokensIn} tokens in / ${tokensOut} out` : "token counts not reported by Tirion"}, ${money(cost)}`);
-  lines.push(`- ${plural(rounds, "round", "rounds")} over ${span} hours, ${quiet} of them quiet`);
+  lines.push(`- 🔵 **${plural(tirion.length, "Tirion turn", "Tirion turns")}**, ${tokensKnown ? `${tokensIn} tokens in / ${tokensOut} out` : "token counts not reported by Tirion"}, **${money(cost)}**`);
+  lines.push(`- 🔵 **${plural(rounds, "round", "rounds")}** over **${span} hours**, ${quiet} of them quiet`);
   lines.push("");
 
   lines.push("## Where the evidence is");
@@ -160,6 +163,49 @@ export function buildReport() {
   lines.push("");
   lines.push(`_Written by the crew from \`runs/state.json\`, \`runs/night-shift.jsonl\` and \`runs/refusals.jsonl\`. The only hand-written part is the opening line Tirion writes in step 8._`);
   lines.push("");
+
+  // Detect project & run flaws so the UI and CLI can surface them immediately.
+  const flaws = [];
+  if (keptUnverified.length > 0) {
+    flaws.push({
+      severity: "warn",
+      code: "UNVERIFIED_FIX",
+      title: `${keptUnverified.length} kept fix(es) still open in SonarQube`,
+      detail: keptUnverified.map(([k, i]) => `${k} (${i.file})`).join(", ")
+    });
+  }
+  if (refusedChanges.length > 0) {
+    flaws.push({
+      severity: "orange",
+      code: "CHANGE_GATE_REFUSAL",
+      title: `${refusedChanges.length} edit(s) blocked by Fixer change gate`,
+      detail: refusedChanges.map(([k, i]) => `${k} [${i.code}]: ${i.reason ?? ""}`).slice(0, 3).join("; ")
+    });
+  }
+  if (reverted.length > 0 || failures.length > 0) {
+    flaws.push({
+      severity: "error",
+      code: "ROUND_FAILURE",
+      title: `${reverted.length} revert(s), ${failures.length} failed round(s)`,
+      detail: failures.slice(0, 3).map((f) => `${f.round}: ${f.error ?? "failed"}`).join("; ")
+    });
+  }
+  if (cost === null && tirion.length > 0) {
+    flaws.push({
+      severity: "info",
+      code: "COST_UNREPORTED",
+      title: "Token cost rates not configured",
+      detail: "Set COST_IN_PER_MTOK and COST_OUT_PER_MTOK in crew/.env to track USD cost."
+    });
+  }
+  if (Number(span) > 0 && Number(span) < 6) {
+    flaws.push({
+      severity: "warn",
+      code: "SHORT_RUN",
+      title: `Run span is ${span}h (below 6h hackathon requirement)`,
+      detail: "verify-run.mjs requires at least 6.0 hours for final submission."
+    });
+  }
 
   const data = {
     at: new Date().toISOString(),
@@ -178,7 +224,8 @@ export function buildReport() {
     tokens_in: tokensKnown ? tokensIn : null,
     tokens_out: tokensKnown ? tokensOut : null,
     cost_usd: cost,
-    commits: changed.map(([key, issue]) => ({ key, sha: issue.commit, file: issue.file, rule: issue.rule }))
+    flaws,
+    commits: changed.map(([key, issue]) => ({ key, sha: issue.commit, file: issue.file, rule: issue.rule, status: issue.status }))
   };
   return { markdown: lines.join("\n"), data };
 }

@@ -100,3 +100,39 @@ test/
 - [future-agi/omega](https://github.com/future-agi/omega)
 - `examples/cookbook/39-crash-safe-workflow` – checkpoint callback, journal, resume
 - `examples/cookbook/41-nightly-scheduled-agent` – keyless first run, durable task scheduling
+
+
+---
+
+# Kiln Night Shift Crew (`Kiln-Night-Shift-Crew-d8679c51/kiln/`)
+
+Autonomous 3-agent crew (**Scout**, **Fixer**, **Gatekeeper**) built on **Omega** (`@future-agi/omega-core`), **Tirion**, and **SonarQube Cloud** that fixes SonarQube issues overnight, enforces a strict single-file change gate + test suite, and delivers a color-coded **Morning Report** via email/account and local PC log folders.
+
+## Rust Control Dashboard & Onboarding
+
+The crew includes a zero-dependency **Rust Control Dashboard** (`kiln-dashboard.exe` in `Kiln-Night-Shift-Crew-d8679c51/kiln/crew/ui-rs/`) that launches automatically with `node src/main.mjs` on `http://127.0.0.1:7878`:
+- **First-Signup Onboarding**: Prompts for your connected email/account, delivery method (`SMTP`, `Resend API`, `Webhook`, or `Local PC Only`), and where to save Morning Reports and Night-Shift Run Logs locally.
+- **Color-Coded Log & Flaw Finder**: Highlights `FAIL`, `RFUS` (diff-gate refusals), `OPEN` (unverified fixes), `WARN`, `DUP!` (duplicate checkpoints), and `OK` events.
+- **Morning Report & Email Delivery**: Sends formatted HTML + Markdown morning reports automatically when the night shift completes (`crew/src/notify.mjs`).
+- **Hackathon Readiness Audit**: Live checklist against `wemakedevs.org/hackathons/nightshift`.
+
+## Quick Start (6-Hour Night Shift)
+
+```powershell
+cd Kiln-Night-Shift-Crew-d8679c51\kiln\crew
+node scripts/preflight.mjs      # Verify tokens, CHECK_CMDS, LICENSE, and Rust UI
+node src/main.mjs               # Starts the 6-hour crew + Rust dashboard (http://127.0.0.1:7878)
+```
+
+After the 6-hour run completes:
+
+```powershell
+node scripts/verify-run.mjs
+node scripts/verify-report.mjs
+```
+
+## AI Tools Used
+
+- **Tirion** (Sonar) — Primary coding agent used to write fixes in the loop
+- **Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`) — Multi-agent orchestration & crash-safe checkpointing
+- **Antigravity / Gemini** — Assisted with Rust UI dashboard, onboarding, color-coded log/report system, and verification scripts

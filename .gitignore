@@ -11,3 +11,10 @@ state/*
 !state/.gitkeep
 digests/*
 !digests/.gitkeep
+
+# User profile & mail temp files (contain personal email/SMTP/API keys)
+**/kiln-profile.json
+**/.mail-body.html
+ui-rs/target/
+.tmp-base-*/
+.sonar/
