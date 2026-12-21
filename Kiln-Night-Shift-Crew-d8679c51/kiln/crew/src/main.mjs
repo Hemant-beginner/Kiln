@@ -137,7 +137,8 @@ for (let index = firstIndex; index <= cfg.maxRounds; index += 1) {
     // Omega reports a failed workflow as a returned result, not a thrown error, with
     // the reason inside result.output.error. Read it, or a quiet night looks like a crash.
     if (result.status === "succeeded") {
-      log("round.end", { round: roundId, status: result.status, output: String(result.output ?? "").slice(0, 200) });
+      const outText = typeof result.output === "string" ? result.output : JSON.stringify(result.output ?? "");
+      log("round.end", { round: roundId, status: result.status, output: outText.slice(0, 200) });
     } else {
       failure = String(result.output?.error ?? result.error ?? `the round ended ${result.status}`);
     }
