@@ -285,12 +285,12 @@ function buildProfileForm(prefix, prof, defaults) {
     h("label", {}, "SMTP Username & App Password"),
     h("div", { style: "display:flex;gap:6px" },
       h("input", { className: "input mono", name: "smtpUser", value: p.smtpUser || "", placeholder: "you@gmail.com" }),
-      h("input", { className: "input mono", name: "smtpPass", type: "password", value: p.smtpPass || "", placeholder: "app password" })
+      h("input", { className: "input mono", name: "smtpPass", type: "password", value: "", placeholder: p.smtpPassSet ? "•••••••• (saved — leave blank to keep)" : "app password" })
     )
   );
   const resendField = h("div", { className: `field full ${m === "resend" ? "" : "hidden"}`, "data-m": `${prefix}-resend` },
     h("label", {}, "Resend API Key"),
-    h("input", { className: "input mono", name: "resendApiKey", type: "password", value: p.resendApiKey || "", placeholder: "re_..." })
+    h("input", { className: "input mono", name: "resendApiKey", type: "password", value: "", placeholder: p.resendApiKeySet ? "•••••••• (saved — leave blank to keep)" : "re_..." })
   );
   const webhookField = h("div", { className: `field full ${m === "webhook" ? "" : "hidden"}`, "data-m": `${prefix}-webhook` },
     h("label", {}, "Webhook URL (Slack / Discord / Custom)"),

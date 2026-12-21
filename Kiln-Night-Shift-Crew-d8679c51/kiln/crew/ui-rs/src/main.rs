@@ -139,40 +139,126 @@ fn extract_json_str(json: &str, key: &str) -> Option<String> {
     None
 }
 
+const SECRET_KEYS: [&str; 2] = ["smtpPass", "resendApiKey"];
+
+fn replace_json_str(json: &str, key: &str, new_val: &str) -> Option<String> {
+    let pattern = format!("\"{}\"", key);
+    let pos = json.find(&pattern)?;
+    let rest = &json[pos + pattern.len()..];
+    let colon = rest.find(':')?;
+    let ws = rest[colon + 1..].len() - rest[colon + 1..].trim_start().len();
+    let val_start = pos + pattern.len() + colon + 1 + ws;
+    if !json[val_start..].starts_with('"') {
+        return None;
+    }
+    let mut escaped = false;
+    let mut end_rel = None;
+    for (idx, ch) in json[val_start + 1..].char_indices() {
+        if escaped {
+            escaped = false;
+        } else if ch == '\\' {
+            escaped = true;
+        } else if ch == '"' {
+            end_rel = Some(idx);
+            break;
+        }
+    }
+    let end_abs = val_start + 1 + end_rel? + 1;
+    let mut out = String::with_capacity(json.len() + new_val.len());
+    out.push_str(&json[..val_start]);
+    out.push('"');
+    out.push_str(&json_escape(new_val));
+    out.push('"');
+    out.push_str(&json[end_abs..]);
+    Some(out)
+}
+
+fn redact_profile_json(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed == "null" {
+        return String::from("null");
+    }
+    let mut out = trimmed.to_string();
+    let mut flags = Vec::new();
+    for key in SECRET_KEYS {
+        let is_set = extract_json_str(&out, key).map(|v| !v.is_empty()).unwrap_or(false);
+        flags.push(format!("\"{}Set\":{}", key, is_set));
+        if let Some(redacted) = replace_json_str(&out, key, "") {
+            out = redacted;
+        }
+    }
+    if let Some(brace) = out.rfind('}') {
+        let prefix = out[..brace].trim_end();
+        let sep = if prefix.ends_with('{') || prefix.ends_with(',') { "" } else { "," };
+        return format!("{}{}{}}}", prefix, sep, flags.join(","));
+    }
+    out
+}
+
+fn preserve_profile_secrets(new_json: &str, old_json: &str) -> String {
+    let mut out = new_json.to_string();
+    for key in SECRET_KEYS {
+        let incoming = extract_json_str(&out, key).unwrap_or_default();
+        if incoming.is_empty() {
+            if let Some(existing) = extract_json_str(old_json, key) {
+                if !existing.is_empty() {
+                    if let Some(updated) = replace_json_str(&out, key, &existing) {
+                        out = updated;
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+fn is_local_origin(origin: &str) -> bool {
+    let lower = origin.trim().to_ascii_lowercase();
+    lower.starts_with("http://127.0.0.1:")
+        || lower == "http://127.0.0.1"
+        || lower.starts_with("http://localhost:")
+        || lower == "http://localhost"
+}
+
+fn copy_dir_files(src_dir: &Path, dest_dir: &Path, names: &[&str], synced: &mut Vec<String>) {
+    if fs::create_dir_all(dest_dir).is_ok() {
+        for name in names {
+            let src = src_dir.join(name);
+            if src.exists() {
+                let dst = dest_dir.join(name);
+                if fs::copy(&src, &dst).is_ok() {
+                    synced.push(dst.to_string_lossy().to_string());
+                }
+            }
+        }
+    }
+}
+
 fn sync_local_dirs(cfg: &Config, profile_json: &str) -> Vec<String> {
     let mut synced = Vec::new();
     let runs = cfg.crew_dir.join("runs");
 
     if let Some(morning_dir) = extract_json_str(profile_json, "morningLogDir") {
         if !morning_dir.trim().is_empty() {
-            let dest_dir = PathBuf::from(morning_dir.trim());
-            if fs::create_dir_all(&dest_dir).is_ok() {
-                for name in ["morning-report.md", "morning-report.json"] {
-                    let src = runs.join(name);
-                    if src.exists() {
-                        let dst = dest_dir.join(name);
-                        if fs::copy(&src, &dst).is_ok() {
-                            synced.push(dst.to_string_lossy().to_string());
-                        }
-                    }
-                }
-            }
+            copy_dir_files(
+                &runs,
+                &PathBuf::from(morning_dir.trim()),
+                &["morning-report.md", "morning-report.json"],
+                &mut synced,
+            );
         }
     }
 
     if let Some(logs_dir) = extract_json_str(profile_json, "runLogsDir") {
         if !logs_dir.trim().is_empty() {
             let dest_dir = PathBuf::from(logs_dir.trim());
-            if dest_dir != runs && fs::create_dir_all(&dest_dir).is_ok() {
-                for name in ["night-shift.log", "night-shift.jsonl", "refusals.jsonl"] {
-                    let src = runs.join(name);
-                    if src.exists() {
-                        let dst = dest_dir.join(name);
-                        if fs::copy(&src, &dst).is_ok() {
-                            synced.push(dst.to_string_lossy().to_string());
-                        }
-                    }
-                }
+            if dest_dir != runs {
+                copy_dir_files(
+                    &runs,
+                    &dest_dir,
+                    &["night-shift.log", "night-shift.jsonl", "refusals.jsonl"],
+                    &mut synced,
+                );
             }
         }
     }
@@ -313,7 +399,7 @@ fn build_overview_json(cfg: &Config) -> String {
     let refusal_count = refusals_raw.lines().filter(|l| !l.trim().is_empty()).count();
     let report_json_val = if report_json.trim().is_empty() { "{}" } else { report_json.trim() };
     let state_json_val = if state_json.trim().is_empty() { "{}" } else { state_json.trim() };
-    let profile_val = if profile_raw.trim().is_empty() { "null" } else { profile_raw.trim() };
+    let profile_val = redact_profile_json(&profile_raw);
     let order_val = if work_order_raw.trim().is_empty() { "null" } else { work_order_raw.trim() };
 
     format!(
@@ -413,6 +499,7 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
     let path = raw_path.split('?').next().unwrap_or("/");
 
     let mut content_length: usize = 0;
+    let mut origin_header = String::new();
     loop {
         let mut line = String::new();
         if reader.read_line(&mut line).is_err() || line == "\r\n" || line == "\n" || line.is_empty() {
@@ -421,7 +508,14 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
         let lower = line.to_ascii_lowercase();
         if let Some(val) = lower.strip_prefix("content-length:") {
             content_length = val.trim().parse().unwrap_or(0);
+        } else if let Some(val) = lower.strip_prefix("origin:") {
+            origin_header = val.trim().to_string();
         }
+    }
+
+    if method == "POST" && !origin_header.is_empty() && !is_local_origin(&origin_header) {
+        send_response(&mut stream, "403 Forbidden", "application/json; charset=utf-8", b"{\"error\":\"forbidden origin\"}");
+        return;
     }
 
     let mut body_bytes = vec![0u8; content_length.min(1024 * 1024)];
@@ -455,7 +549,7 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
             let p_path = profile_path(&cfg);
             let exists = p_path.exists();
             let raw = read_to_string_opt(&p_path);
-            let profile_json = if raw.trim().is_empty() { "null" } else { raw.trim() };
+            let profile_json = redact_profile_json(&raw);
             let home_docs = env::var("USERPROFILE")
                 .or_else(|_| env::var("HOME"))
                 .map(|h| PathBuf::from(h).join("Documents"))
@@ -475,9 +569,11 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
             let runs_dir = cfg.crew_dir.join("runs");
             let _ = fs::create_dir_all(&runs_dir);
             let p_path = profile_path(&cfg);
-            match fs::write(&p_path, body_str.as_bytes()) {
+            let existing_raw = read_to_string_opt(&p_path);
+            let merged_profile = preserve_profile_secrets(&body_str, &existing_raw);
+            match fs::write(&p_path, merged_profile.as_bytes()) {
                 Ok(_) => {
-                    let synced = sync_local_dirs(&cfg, &body_str);
+                    let synced = sync_local_dirs(&cfg, &merged_profile);
                     let synced_json: Vec<String> = synced.iter().map(|s| format!("\"{}\"", json_escape(s))).collect();
                     let resp = format!("{{\"saved\":true,\"synced\":[{}]}}", synced_json.join(","));
                     send_response(&mut stream, "200 OK", "application/json; charset=utf-8", resp.as_bytes());

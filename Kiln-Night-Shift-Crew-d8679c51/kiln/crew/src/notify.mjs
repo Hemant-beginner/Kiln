@@ -173,33 +173,48 @@ export async function deliverReport({ testOnly = false, toEmail = "" } = {}) {
   }
 
   if (method === "smtp") {
-    const smtpHost = profile.smtpHost || process.env.SMTP_HOST;
-    const smtpPort = profile.smtpPort || process.env.SMTP_PORT || 587;
-    const smtpUser = profile.smtpUser || process.env.SMTP_USER;
-    const smtpPass = profile.smtpPass || process.env.SMTP_PASS;
-    if (!smtpHost || !smtpUser || !smtpPass || !profile.email) {
-      return { ok: false, method, synced, mailtoUrl, error: "SMTP host, user, password/app-password, and recipient email are required." };
+    const smtpHost = String(profile.smtpHost || process.env.SMTP_HOST || "").trim();
+    const smtpPort = Number(profile.smtpPort || process.env.SMTP_PORT || 587);
+    const smtpUser = String(profile.smtpUser || process.env.SMTP_USER || "").trim();
+    const smtpPass = String(profile.smtpPass || process.env.SMTP_PASS || "");
+    const safeTo = String(profile.email || "").replace(/[\r\n]+/g, "").trim();
+    const safeSubject = String(subject).replace(/[\r\n]+/g, " ").trim();
+    if (!smtpHost || !smtpUser || !smtpPass || !safeTo || !Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+      return { ok: false, method, synced, mailtoUrl, error: "Valid SMTP host, port, user, password/app-password, and recipient email are required." };
     }
-    // Use PowerShell .NET SmtpClient on Windows (zero npm dependencies required)
+    // Use PowerShell .NET SmtpClient on Windows (zero npm dependencies required).
+    // Pass credentials and fields via env vars so secrets never appear in process command lines.
     const tempHtml = join(paths.runs, ".mail-body.html");
     writeFileSync(tempHtml, buildHtmlEmail(md, data));
-    const ps = `
-      $ErrorActionPreference = 'Stop'
-      $body = Get-Content -Raw -Encoding UTF8 '${tempHtml.replace(/'/g, "''")}'
-      $msg = New-Object System.Net.Mail.MailMessage
-      $msg.From = '${String(smtpUser).replace(/'/g, "''")}'
-      $msg.To.Add('${String(profile.email).replace(/'/g, "''")}')
-      $msg.Subject = '${subject.replace(/'/g, "''")}'
-      $msg.IsBodyHtml = $true
-      $msg.Body = $body
-      $smtp = New-Object System.Net.Mail.SmtpClient('${String(smtpHost).replace(/'/g, "''")}', ${Number(smtpPort)})
-      $smtp.EnableSsl = $true
-      $smtp.Credentials = New-Object System.Net.NetworkCredential('${String(smtpUser).replace(/'/g, "''")}', '${String(smtpPass).replace(/'/g, "''")}')
-      $smtp.Send($msg)
-    `;
+    const ps = [
+      "$ErrorActionPreference = 'Stop'",
+      "$body = Get-Content -Raw -Encoding UTF8 $env:KILN_SMTP_BODY_PATH",
+      "$msg = New-Object System.Net.Mail.MailMessage",
+      "$msg.From = $env:KILN_SMTP_USER",
+      "$msg.To.Add($env:KILN_SMTP_TO)",
+      "$msg.Subject = $env:KILN_SMTP_SUBJECT",
+      "$msg.IsBodyHtml = $true",
+      "$msg.Body = $body",
+      "$smtp = New-Object System.Net.Mail.SmtpClient($env:KILN_SMTP_HOST, [int]$env:KILN_SMTP_PORT)",
+      "$smtp.EnableSsl = $true",
+      "$smtp.Credentials = New-Object System.Net.NetworkCredential($env:KILN_SMTP_USER, $env:KILN_SMTP_PASS)",
+      "$smtp.Send($msg)"
+    ].join("; ");
     try {
-      await execFileAsync("powershell", ["-NoProfile", "-Command", ps], { timeout: 20000 });
-      return { ok: true, method, synced, to: profile.email };
+      await execFileAsync("powershell", ["-NoProfile", "-Command", ps], {
+        timeout: 20000,
+        env: {
+          ...process.env,
+          KILN_SMTP_HOST: smtpHost,
+          KILN_SMTP_PORT: String(smtpPort),
+          KILN_SMTP_USER: smtpUser,
+          KILN_SMTP_PASS: smtpPass,
+          KILN_SMTP_TO: safeTo,
+          KILN_SMTP_SUBJECT: safeSubject,
+          KILN_SMTP_BODY_PATH: tempHtml
+        }
+      });
+      return { ok: true, method, synced, to: safeTo };
     } catch (err) {
       return { ok: false, method, synced, mailtoUrl, error: String(err.stderr || err.message).slice(0, 300) };
     }

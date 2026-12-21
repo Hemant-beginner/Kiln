@@ -635,6 +635,10 @@ function logPayload() {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "127.0.0.1"}`);
+  const origin = req.headers.origin;
+  if (req.method === "POST" && origin && !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin)) {
+    return json(res, { error: "forbidden origin" }, 403);
+  }
 
   try {
     if (url.pathname === "/api/summary") return json(res, await summary());
