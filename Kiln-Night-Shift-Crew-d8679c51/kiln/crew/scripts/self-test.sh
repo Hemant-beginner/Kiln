@@ -255,7 +255,7 @@ scenario_changes() {
     run_round "change-$mode" FAKE_TIRION_MODE="$mode" >/dev/null 2>&1
     in_log "$mode edit refused with $code" "fixer.refuse issue=AZ-7 code=$code"
     [ "$(git -C "$REPO" log --format=%s -n 1)" = "initial: the target repository" ] && pass "$mode edit left no commit" || fail "$mode edit left a commit behind"
-    [ -z "$(git -C "$REPO" status --porcelain)" ] && pass "$mode edit left the tree clean" || fail "$mode edit left changes in the tree"
+    [[ -z $(git -C "$REPO" status --porcelain) ]] && pass "$mode edit left the tree clean" || fail "$mode edit left changes in the tree"
     grep -q "\"code\":\"$code\"" "$REPO/runs/refusals.jsonl" 2>/dev/null && pass "$mode refusal is in the refusal file" || fail "$mode refusal is missing from the refusal file"
     grep -qE "No fix landed tonight|0 fixes kept" "$REPO/runs/morning-report.md" && pass "$mode report says nothing was kept" || fail "$mode report does not say nothing was kept"
   done
