@@ -32,10 +32,17 @@ $("nav").addEventListener("click", (e) => {
 });
 
 /* ---------------------------------------------------------- duration control */
-let selectedMinutes = 360;
+let selectedMinutes = (() => {
+  try {
+    const saved = Number(localStorage.getItem("kiln.selectedMinutes"));
+    if (Number.isFinite(saved) && saved >= 1 && saved <= 720) return Math.round(saved);
+  } catch {}
+  return 360;
+})();
 
 function syncDuration(mins) {
   selectedMinutes = Math.max(1, Math.min(720, Math.round(Number(mins) || 360)));
+  try { localStorage.setItem("kiln.selectedMinutes", String(selectedMinutes)); } catch {}
   const hrs = Math.floor(selectedMinutes / 60);
   const rem = selectedMinutes % 60;
   $("dur-slider").value = String(selectedMinutes);
@@ -605,6 +612,9 @@ function launchWithDetailsCheck(runFn) {
 }
 
 function startTimedRun() {
+  const hVal = Math.max(0, Math.min(12, Number($("dur-hours")?.value) || 0));
+  const mVal = Math.max(0, Math.min(59, Number($("dur-mins")?.value) || 0));
+  if (hVal > 0 || mVal > 0) syncDuration(hVal * 60 + mVal);
   const hrs = (selectedMinutes / 60).toFixed(4);
   $("live-status-chip").textContent = `Starting ${$("dur-summary").textContent}...`;
   void fetch("/api/crew/start", {
@@ -615,8 +625,9 @@ function startTimedRun() {
 }
 
 function startOneRound() {
+  const hrs = (selectedMinutes / 60).toFixed(4);
   $("live-status-chip").textContent = "Starting 1 round...";
-  void fetch("/api/crew/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ once: true }) })
+  void fetch("/api/crew/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ once: true, hours: hrs }) })
     .then(() => loadOverview()).catch(() => {});
 }
 
@@ -648,7 +659,7 @@ $("clear-run-btn")?.addEventListener("click", () => { void clearAndArchiveRun().
 $("logs-clear-btn")?.addEventListener("click", () => { void clearAndArchiveRun().catch(() => {}); });
 $("history-clear-btn")?.addEventListener("click", () => { void clearAndArchiveRun().catch(() => {}); });
 
-syncDuration(360);
+syncDuration(selectedMinutes);
 
 function fmtHms(totalSec) {
   const s = Math.max(0, Math.floor(totalSec));
@@ -661,10 +672,22 @@ function fmtHms(totalSec) {
 function updateCountdown() {
   const el = $("live-countdown");
   if (!el) return;
+  const entries = overview?.entries || [];
+  const lastEv = entries.length ? entries[entries.length - 1].event : "";
   const untilIso = overview?.state?.until;
   if (untilIso) {
     const remMs = Date.parse(untilIso) - Date.now();
     if (Number.isFinite(remMs)) {
+      if (lastEv === "run.ended") {
+        el.textContent = "Window Complete (00:00:00)";
+        el.className = "pill mono ok";
+        return;
+      }
+      if (lastEv === "run.paused") {
+        el.textContent = `Paused · ${fmtHms(remMs / 1000)} left`;
+        el.className = "pill mono blue";
+        return;
+      }
       el.textContent = remMs > 0 ? `Remaining: ${fmtHms(remMs / 1000)}` : "Window Complete (00:00:00)";
       el.className = `pill mono ${remMs > 0 ? "accent" : "ok"}`;
       return;

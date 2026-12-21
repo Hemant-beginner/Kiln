@@ -708,7 +708,8 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
                 .env("KILN_NO_UI", "1");
             if is_once {
                 cmd.env("RUN_ONCE", "1");
-            } else if let Ok(h) = hours_val.trim().parse::<f64>() {
+            }
+            if let Ok(h) = hours_val.trim().parse::<f64>() {
                 if h > 0.0 {
                     cmd.env("RUN_HOURS", format!("{:.4}", h));
                     if h < 1.0 {
