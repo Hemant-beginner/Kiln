@@ -232,7 +232,7 @@ scenario_policy() {
   ( cd "$REPO" && node crew/src/main.mjs > "$WORK/policy.out" 2>&1 )
   local rows
   rows=$(wc -l < "$REPO/runs/refusals.jsonl" 2>/dev/null || echo 0)
-  [ "$rows" -ge 6 ] && pass "six refusals recorded in runs/refusals.jsonl" || fail "only $rows refusals recorded"
+  [[ "$rows" -ge 6 ]] && pass "six refusals recorded in runs/refusals.jsonl" || fail "only $rows refusals recorded"
   node -e '
     const rows = require("fs").readFileSync(process.argv[1], "utf8").trim().split("\n").map(JSON.parse);
     const want = { "AZ-1": "P01", "AZ-2": "P06", "AZ-3": "P02", "AZ-4": "P03", "AZ-5": "P05", "AZ-6": "P04" };
