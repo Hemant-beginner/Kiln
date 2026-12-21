@@ -5,6 +5,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 const INDEX_HTML: &str = include_str!("../web/index.html");
 const STYLES_CSS: &str = include_str!("../web/styles.css");
@@ -401,9 +402,10 @@ fn build_overview_json(cfg: &Config) -> String {
     let state_json_val = if state_json.trim().is_empty() { "{}" } else { state_json.trim() };
     let profile_val = redact_profile_json(&profile_raw);
     let order_val = if work_order_raw.trim().is_empty() { "null" } else { work_order_raw.trim() };
+    let history_json = build_history_json(cfg);
 
     format!(
-        "{{\"totalLines\":{},\"refusalCount\":{},\"doneRounds\":{},\"workOrder\":{},\"gitDiff\":\"{}\",\"entries\":{},\"flaws\":{},\"reportMd\":\"{}\",\"reportData\":{},\"state\":{},\"profile\":{}}}",
+        "{{\"totalLines\":{},\"refusalCount\":{},\"doneRounds\":{},\"workOrder\":{},\"gitDiff\":\"{}\",\"entries\":{},\"flaws\":{},\"reportMd\":\"{}\",\"reportData\":{},\"state\":{},\"profile\":{},\"history\":{}}}",
         total_lines,
         refusal_count,
         done_count,
@@ -414,8 +416,106 @@ fn build_overview_json(cfg: &Config) -> String {
         json_escape(&report_md),
         report_json_val,
         state_json_val,
-        profile_val
+        profile_val,
+        history_json
     )
+}
+
+fn archive_and_clear_run(cfg: &Config) -> Result<Option<String>, String> {
+    let runs = cfg.crew_dir.join("runs");
+    let run_files = [
+        "morning-report.md",
+        "morning-report.json",
+        "night-shift.log",
+        "night-shift.jsonl",
+        "refusals.jsonl",
+        "state.json",
+    ];
+    let has_data = run_files
+        .iter()
+        .any(|name| fs::metadata(runs.join(name)).map(|m| m.len() > 0).unwrap_or(false));
+
+    let mut archived_id: Option<String> = None;
+    if has_data {
+        let now_ms = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let id = format!("run-{}", now_ms);
+        let hist_dir = runs.join("history").join(&id);
+        fs::create_dir_all(&hist_dir).map_err(|e| e.to_string())?;
+        for name in run_files {
+            let src = runs.join(name);
+            if src.exists() {
+                let _ = fs::copy(&src, hist_dir.join(name));
+            }
+        }
+        let meta = format!("{{\"id\":\"{}\",\"archivedAtMs\":{}}}", json_escape(&id), now_ms);
+        let _ = fs::write(hist_dir.join("archived.json"), meta.as_bytes());
+        archived_id = Some(id);
+    }
+
+    for name in run_files {
+        let p = runs.join(name);
+        if p.exists() {
+            let _ = fs::remove_file(&p);
+        }
+    }
+    for extra in ["work-orders/current.json", ".mail-body.html"] {
+        let p = runs.join(extra);
+        if p.exists() {
+            let _ = fs::remove_file(&p);
+        }
+    }
+    if let Ok(entries) = fs::read_dir(runs.join("checkpoints")) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_file() {
+                let _ = fs::remove_file(&p);
+            }
+        }
+    }
+    Ok(archived_id)
+}
+
+fn build_history_json(cfg: &Config) -> String {
+    let hist_root = cfg.crew_dir.join("runs").join("history");
+    let Ok(entries) = fs::read_dir(&hist_root) else {
+        return String::from("[]");
+    };
+    let mut dirs: Vec<(String, PathBuf)> = entries
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .map(|e| (e.file_name().to_string_lossy().to_string(), e.path()))
+        .collect();
+    dirs.sort_by(|a, b| b.0.cmp(&a.0));
+
+    let mut out = String::from("[");
+    for (idx, (id, dir)) in dirs.into_iter().take(25).enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        let meta_raw = read_to_string_opt(&dir.join("archived.json"));
+        let report_md = read_to_string_opt(&dir.join("morning-report.md"));
+        let report_json = read_to_string_opt(&dir.join("morning-report.json"));
+        let state_json = read_to_string_opt(&dir.join("state.json"));
+        let log_raw = read_to_string_opt(&dir.join("night-shift.log"));
+        let log_lines = log_raw.lines().filter(|l| !l.trim().is_empty()).count();
+        let meta_val = if meta_raw.trim().is_empty() { "{}" } else { meta_raw.trim() };
+        let report_val = if report_json.trim().is_empty() { "{}" } else { report_json.trim() };
+        let state_val = if state_json.trim().is_empty() { "{}" } else { state_json.trim() };
+        out.push_str(&format!(
+            "{{\"id\":\"{}\",\"meta\":{},\"logLines\":{},\"reportMd\":\"{}\",\"reportData\":{},\"state\":{}}}",
+            json_escape(&id),
+            meta_val,
+            log_lines,
+            json_escape(&report_md),
+            report_val,
+            state_val
+        ));
+    }
+    out.push(']');
+    out
 }
 
 fn build_hackathon_json(cfg: &Config) -> String {
@@ -623,6 +723,21 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
                 }
                 Err(e) => {
                     let resp = format!("{{\"started\":false,\"error\":\"{}\"}}", json_escape(&e.to_string()));
+                    send_response(&mut stream, "500 Internal Server Error", "application/json; charset=utf-8", resp.as_bytes());
+                }
+            }
+        }
+        ("POST", "/api/runs/clear") => {
+            match archive_and_clear_run(&cfg) {
+                Ok(archived_id) => {
+                    let id_json = archived_id
+                        .map(|id| format!("\"{}\"", json_escape(&id)))
+                        .unwrap_or_else(|| String::from("null"));
+                    let resp = format!("{{\"cleared\":true,\"archivedId\":{}}}", id_json);
+                    send_response(&mut stream, "200 OK", "application/json; charset=utf-8", resp.as_bytes());
+                }
+                Err(e) => {
+                    let resp = format!("{{\"cleared\":false,\"error\":\"{}\"}}", json_escape(&e));
                     send_response(&mut stream, "500 Internal Server Error", "application/json; charset=utf-8", resp.as_bytes());
                 }
             }

@@ -484,12 +484,74 @@ function renderLogs() {
   ));
 }
 
+function renderHistory() {
+  const items = overview?.history || [];
+  const badge = $("history-badge");
+  if (badge) {
+    badge.textContent = String(items.length);
+    badge.classList.toggle("hidden", items.length === 0);
+  }
+  const makeCards = () => {
+    if (items.length === 0) {
+      return [h("div", { className: "card" }, h("div", { className: "card-bd muted" }, "No archived runs yet. Click Clear after a run to save its Morning Report here and reset the live window."))];
+    }
+    return items.map((item) => {
+      const rd = item.reportData || {};
+      const gate = rd.gate?.after || item.state?.gate?.last || "—";
+      const gateCls = gate === "OK" ? "ok" : gate === "ERROR" ? "bad" : "warn";
+      const ms = item.meta?.archivedAtMs || Date.parse(item.state?.startedAt || "") || 0;
+      const when = ms ? new Date(ms).toLocaleString() : item.id;
+      const pre = h("pre", { className: "md-pre hidden", style: "margin-top:8px" }, item.reportMd || "No morning-report.md was generated for this run.");
+      const toggleBtn = h("button", {
+        className: "btn",
+        type: "button",
+        onClick: () => {
+          const hidden = pre.classList.toggle("hidden");
+          toggleBtn.textContent = hidden ? "View Report" : "Hide Report";
+        }
+      }, "View Report");
+      return h("div", { className: "card" },
+        h("div", { className: "card-hd" },
+          h("span", {}, `${when} (${item.id})`),
+          h("div", { style: "display:flex;gap:8px;align-items:center" },
+            h("span", { className: `pill mono ${gateCls}` }, `Gate: ${gate}`),
+            toggleBtn
+          )
+        ),
+        h("div", { className: "card-bd" },
+          h("div", { className: "mono muted" },
+            `Fixed: ${rd.fixed ?? 0} · Reverted: ${rd.reverted ?? 0} · Refused: ${rd.refusals_total ?? 0} · Rounds: ${rd.rounds ?? (item.state?.rounds?.length || 0)} · Log lines: ${item.logLines ?? 0}`
+          ),
+          pre
+        )
+      );
+    });
+  };
+  if ($("history-list")) $("history-list").replaceChildren(...makeCards());
+  if ($("report-history-box")) {
+    $("report-history-box").replaceChildren(
+      h("h2", { style: "font-size:15px;margin:0" }, `Saved Report History (${items.length})`),
+      ...makeCards()
+    );
+  }
+}
+
 async function loadOverview() {
   const res = await fetch("/api/overview");
   overview = await res.json();
   renderLiveConsole();
   renderReport();
+  renderHistory();
   renderLogs();
+}
+
+async function clearAndArchiveRun() {
+  const res = await fetch("/api/runs/clear", { method: "POST" });
+  const out = await res.json();
+  if (out.cleared) {
+    await loadOverview();
+    updateCountdown();
+  }
 }
 
 /* ----------------------------------------------------------------- actions */
@@ -570,6 +632,9 @@ $("log-filters").addEventListener("click", (e) => {
 $("hide-ckpt").addEventListener("change", renderLogs);
 $("log-search").addEventListener("input", renderLogs);
 $("refresh-log-btn").addEventListener("click", () => { void loadOverview().catch(() => {}); });
+$("clear-run-btn")?.addEventListener("click", () => { void clearAndArchiveRun().catch(() => {}); });
+$("logs-clear-btn")?.addEventListener("click", () => { void clearAndArchiveRun().catch(() => {}); });
+$("history-clear-btn")?.addEventListener("click", () => { void clearAndArchiveRun().catch(() => {}); });
 
 syncDuration(360);
 

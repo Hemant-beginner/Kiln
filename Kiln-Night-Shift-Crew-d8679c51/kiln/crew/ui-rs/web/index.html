@@ -20,6 +20,7 @@
     <nav class="nav" id="nav">
       <button class="nav-btn on" data-tab="live" type="button">Live Console</button>
       <button class="nav-btn" data-tab="report" type="button">Morning Report</button>
+      <button class="nav-btn" data-tab="history" type="button">History <span class="badge hidden" id="history-badge">0</span></button>
       <button class="nav-btn" data-tab="logs" type="button">Log &amp; Flaws <span class="badge hidden" id="flaw-badge">0</span></button>
       <button class="nav-btn" data-tab="account" type="button">Email &amp; Paths</button>
     </nav>
@@ -27,6 +28,7 @@
     <div class="top-actions">
       <span class="user-chip" id="live-status-chip">Idle</span>
       <button class="btn" id="theme-btn" type="button">Light Mode</button>
+      <button class="btn" id="clear-run-btn" type="button" title="Save current report to History and clear window for a fresh run">Clear</button>
       <button class="btn" id="run-once-btn" type="button">Run 1 Round</button>
       <button class="btn primary" id="run-6h-btn" type="button">Start Run</button>
     </div>
@@ -166,6 +168,21 @@
       <div id="report-md-box" class="hidden">
         <pre id="report-md-pre" class="md-pre"></pre>
       </div>
+      <div id="report-history-box" class="stack" style="margin-top:20px"></div>
+    </section>
+
+    <!-- TAB 3: SAVED REPORT HISTORY -->
+    <section class="tab-view hidden" id="tab-history">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Archived Sessions</div>
+          <h1>Saved Morning Reports &amp; Run History</h1>
+        </div>
+        <div class="actions">
+          <button class="btn" id="history-clear-btn" type="button">Archive &amp; Clear Current Run</button>
+        </div>
+      </div>
+      <div id="history-list" class="stack"></div>
     </section>
 
     <!-- TAB 3: COLOR-CODED LOG & FLAWS -->
@@ -178,6 +195,7 @@
         <div class="actions">
           <input id="log-search" class="input mono" aria-label="Search log events" placeholder="Search issue, file, rule, event...">
           <button class="btn" id="refresh-log-btn" type="button">Refresh</button>
+          <button class="btn" id="logs-clear-btn" type="button">Clear</button>
         </div>
       </div>
       <div id="flaws-box" class="stack"></div>
