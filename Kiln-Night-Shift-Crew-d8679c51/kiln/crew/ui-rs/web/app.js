@@ -279,13 +279,13 @@ function renderLiveConsole() {
 /* -------------------------------------------------------- email & local paths */
 function buildProfileForm(prefix, prof, defaults) {
   const p = prof || {};
-  const m = p.deliveryMethod || "smtp";
+  const m = p.deliveryMethod || "local";
 
   const methodSel = h("select", { className: "select", name: "deliveryMethod", id: `${prefix}-method` },
-    h("option", { value: "smtp", selected: m === "smtp" }, "SMTP Email (Gmail / Outlook / Custom)"),
-    h("option", { value: "resend", selected: m === "resend" }, "Resend API (HTTPS Email)"),
-    h("option", { value: "webhook", selected: m === "webhook" }, "Connected Account Webhook (Slack / Discord)"),
-    h("option", { value: "local", selected: m === "local" }, "Local PC Folders Only")
+    h("option", { value: "local", selected: m === "local" }, "Local PC Folder (Zero Setup — Recommended)"),
+    h("option", { value: "webhook", selected: m === "webhook" }, "Instant Push / Webhook (ntfy.sh / Discord / Slack — No Password)"),
+    h("option", { value: "smtp", selected: m === "smtp" }, "SMTP Email (App Password Required)"),
+    h("option", { value: "resend", selected: m === "resend" }, "Resend API (API Key Required)")
   );
 
   const autoSel = h("select", { className: "select", name: "autoSend" },
@@ -312,8 +312,8 @@ function buildProfileForm(prefix, prof, defaults) {
     h("input", { className: "input mono", name: "resendApiKey", type: "password", value: "", placeholder: p.resendApiKeySet ? "•••••••• (saved — leave blank to keep)" : "re_..." })
   );
   const webhookField = h("div", { className: `field full ${m === "webhook" ? "" : "hidden"}`, "data-m": `${prefix}-webhook` },
-    h("label", {}, "Webhook URL (Slack / Discord / Custom)"),
-    h("input", { className: "input mono", name: "webhookUrl", value: p.webhookUrl || "", placeholder: "https://hooks.slack.com/services/..." })
+    h("label", {}, "ntfy.sh Topic or Discord / Slack Webhook URL (No Password Needed)"),
+    h("input", { className: "input mono", name: "webhookUrl", value: p.webhookUrl || "", placeholder: "e.g. kiln-hemant  or  https://discord.com/api/webhooks/..." })
   );
 
   const statusEl = h("div", { id: `${prefix}-status`, className: "muted", style: "margin-top:8px" });

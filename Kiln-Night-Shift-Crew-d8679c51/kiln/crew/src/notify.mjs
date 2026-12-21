@@ -117,17 +117,13 @@ export async function deliverReport({ testOnly = false, toEmail = "" } = {}) {
     : null;
 
   if (method === "local") {
-    if (profile.email && toEmail) {
-      return {
-        ok: false,
-        method: "mailto",
-        synced,
-        to: profile.email,
-        mailtoUrl,
-        error: "No SMTP/Resend key configured yet — click 'Open in Mail App' or add SMTP/Resend credentials in Account & Paths."
-      };
-    }
-    return { ok: true, method: "local", synced, message: "Saved to local PC directories." };
+    return {
+      ok: true,
+      method: "local",
+      synced,
+      ...(mailtoUrl ? { to: profile.email, mailtoUrl } : {}),
+      message: "Saved to local PC directories."
+    };
   }
 
   if (method === "resend") {
@@ -155,19 +151,30 @@ export async function deliverReport({ testOnly = false, toEmail = "" } = {}) {
   }
 
   if (method === "webhook") {
-    const url = profile.webhookUrl;
-    if (!url) return { ok: false, method, synced, error: "Webhook URL is required." };
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        text: `*${subject}*\n\`\`\`\n${md.slice(0, 2800)}\n\`\`\``,
-        subject,
-        markdown: md,
-        summary: data,
-        recipient: profile.email || profile.userName || "user"
-      })
-    });
+    let url = String(profile.webhookUrl || "").trim();
+    if (!url) return { ok: false, method, synced, error: "Topic name (e.g. kiln-myrun) or Webhook URL is required." };
+    if (!/^https?:\/\//i.test(url)) {
+      url = `https://ntfy.sh/${encodeURIComponent(url.replace(/^ntfy\.sh\//i, ""))}`;
+    }
+    const isNtfy = /^https?:\/\/(www\.)?ntfy\.sh\//i.test(url);
+    const res = isNtfy
+      ? await fetch(url, {
+          method: "POST",
+          headers: { Title: subject, Tags: "night_with_stars,white_check_mark" },
+          body: md.slice(0, 3500)
+        })
+      : await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            content: `**${subject}**\n\`\`\`\n${md.slice(0, 1800)}\n\`\`\``,
+            text: `*${subject}*\n\`\`\`\n${md.slice(0, 2800)}\n\`\`\``,
+            subject,
+            markdown: md,
+            summary: data,
+            recipient: profile.email || profile.userName || "user"
+          })
+        });
     if (!res.ok) return { ok: false, method, synced, error: `Webhook returned HTTP ${res.status}` };
     return { ok: true, method, synced, to: url };
   }
