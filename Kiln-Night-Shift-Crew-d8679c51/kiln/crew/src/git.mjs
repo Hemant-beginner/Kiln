@@ -23,7 +23,7 @@ export async function logMentions(text) {
 }
 
 // The crew's own evidence and its env file are never part of a fix.
-export const isCrewOutput = (file) => /^runs\//.test(file) || /(^|\/)\.env$/.test(file);
+export const isCrewOutput = (file) => /(^|\/)runs\//.test(file) || /(^|\/)\.env$/.test(file);
 
 // Stage only the files a fix touched. A blind `git add -A` would commit whatever
 // else is lying around, including the crew's own run logs.
@@ -67,6 +67,9 @@ export async function workingDiff() {
   let removed = 0;
   for (const line of numstat.split("\n").filter(Boolean)) {
     const [add, del, file] = line.split("\t");
+    // The crew's own logs are never part of the fix: do not let them add files,
+    // lines or removals to the change-gate verdict (D01 / D04).
+    if (isCrewOutput(file)) continue;
     files.push(file);
     added += Number(add) || 0;
     removed += Number(del) || 0;

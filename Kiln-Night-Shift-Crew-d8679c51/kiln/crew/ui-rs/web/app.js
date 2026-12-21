@@ -133,16 +133,21 @@ function computeAgentStates(entries) {
   if (evSet.has("fixer.checks")) fixerPct = 90;
   if (evSet.has("fixer.commit") || evSet.has("fixer.refuse")) fixerPct = 100;
 
+  // A refused edit never reaches the Gatekeeper, so no gate.* event is logged;
+  // round.close / round.end must not turn that skipped gate into done (100%).
+  const gateSkipped = evSet.has("fixer.refuse") && ![...evSet].some((e) => e.startsWith("gate."));
+
   let gatePct = 0;
   if (evSet.has("gate.read")) gatePct = 50;
   if (evSet.has("gate.keep") || evSet.has("gate.revert")) gatePct = 85;
   if (evSet.has("round.close") || evSet.has("round.end")) gatePct = 100;
+  if (gateSkipped) gatePct = 0;
 
   if (evSet.has("round.quiet")) scoutPct = 100;
 
   let scoutState = scoutPct === 100 ? "done" : scoutPct > 0 ? "working" : "idle";
   let fixerState = fixerPct === 100 ? (evSet.has("fixer.refuse") ? "error" : "done") : fixerPct > 0 ? "working" : scoutState === "done" ? "waiting" : "idle";
-  let gateState = gatePct === 100 ? (evSet.has("gate.revert") ? "error" : "done") : gatePct > 0 ? "working" : fixerState === "done" ? "waiting" : "idle";
+  let gateState = gateSkipped ? "idle" : gatePct === 100 ? (evSet.has("gate.revert") ? "error" : "done") : gatePct > 0 ? "working" : fixerState === "done" ? "waiting" : "idle";
 
   if (ev === "round.failed") {
     if (gatePct > 0) gateState = "error";
@@ -158,7 +163,7 @@ function computeAgentStates(entries) {
     agents: [
       { name: "Scout", role: "SonarQube triage & work order", state: scoutState, pct: scoutPct, last: lastFor("scout.") },
       { name: "Fixer", role: "Tirion edit -> diff gate -> checks -> commit", state: fixerState, pct: fixerPct, last: lastFor("fixer.") },
-      { name: "Gatekeeper", role: "SonarCloud quality gate -> keep / revert", state: gateState, pct: gatePct, last: lastFor("gate.") }
+      { name: "Gatekeeper", role: "SonarCloud quality gate -> keep / revert", state: gateState, pct: gatePct, last: lastFor("gate."), note: gateSkipped ? "Skipped (change refused)" : "" }
     ]
   };
 }
@@ -202,7 +207,7 @@ function renderLiveConsole() {
         h("span", { className: "agent-prog-pct mono" }, `${a.pct}%`)
       ),
       h("div", { className: "mono", style: "font-size:11.5px;margin-top:4px;word-break:break-word" },
-        a.last ? `${a.last.event} ${a.last.args}` : "Waiting for round..."
+        a.note || (a.last ? `${a.last.event} ${a.last.args}` : "Waiting for round...")
       )
     )
   ));
