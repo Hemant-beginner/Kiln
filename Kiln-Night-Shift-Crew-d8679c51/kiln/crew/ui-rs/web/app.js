@@ -298,6 +298,7 @@ function buildProfileForm(prefix, prof, defaults) {
   );
 
   const statusEl = h("div", { id: `${prefix}-status`, className: "muted", style: "margin-top:8px" });
+  const rememberChk = h("input", { type: "checkbox", name: "rememberMe", checked: Boolean(p.rememberMe) });
 
   const form = h("form", { id: `${prefix}-form`, className: "form-grid" },
     h("div", { className: "field" }, h("label", {}, "Your Name"), h("input", { className: "input", name: "userName", value: p.userName || "", placeholder: "e.g. Hemant" })),
@@ -310,24 +311,32 @@ function buildProfileForm(prefix, prof, defaults) {
     smtpAuthField,
     resendField,
     webhookField,
+    h("div", { className: "field full" },
+      h("label", { className: "chk", style: "margin-left:0;color:var(--text)" },
+        rememberChk,
+        "Remember me (keep these details and skip this prompt on future runs until I change them)"
+      )
+    ),
     h("div", { className: "field full", style: "flex-direction:row;justify-content:flex-end;gap:8px;margin-top:6px" },
-      h("button", {
-        className: "btn",
-        type: "button",
-        onClick: () => {
-          statusEl.textContent = "Sending test report...";
-          void fetch("/api/report/send", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ test: true })
-          }).then((r) => r.json()).then((out) => {
-            statusEl.textContent = out.ok
-              ? `Test delivered via ${out.method}${out.to ? ` to ${out.to}` : ""}!`
-              : `Delivery failed: ${out.error || "unknown error"}`;
-          }).catch(() => { statusEl.textContent = "Delivery request failed."; });
-        }
-      }, "Send Test Report"),
-      h("button", { className: "btn primary", type: "submit" }, "Save & Sync Local Paths")
+      prefix === "prerun"
+        ? h("button", { className: "btn", type: "button", onClick: () => $("run-details-modal").classList.add("hidden") }, "Cancel")
+        : h("button", {
+            className: "btn",
+            type: "button",
+            onClick: () => {
+              statusEl.textContent = "Sending test report...";
+              void fetch("/api/report/send", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ test: true })
+              }).then((r) => r.json()).then((out) => {
+                statusEl.textContent = out.ok
+                  ? `Test delivered via ${out.method}${out.to ? ` to ${out.to}` : ""}!`
+                  : `Delivery failed: ${out.error || "unknown error"}`;
+              }).catch(() => { statusEl.textContent = "Delivery request failed."; });
+            }
+          }, "Send Test Report"),
+      h("button", { className: "btn primary", type: "submit" }, prefix === "prerun" ? "Save & Start Run" : "Save & Sync Local Paths")
     )
   );
 
@@ -343,6 +352,7 @@ function buildProfileForm(prefix, prof, defaults) {
     const fd = new FormData(form);
     const body = Object.fromEntries(fd.entries());
     body.autoSend = body.autoSend === "true";
+    body.rememberMe = Boolean(rememberChk.checked);
     void fetch("/api/profile", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -352,6 +362,12 @@ function buildProfileForm(prefix, prof, defaults) {
         statusEl.textContent = `Saved! Synced ${out.synced?.length ?? 0} file(s) to local PC folders.`;
         await loadProfile();
         await loadOverview();
+        if (prefix === "prerun" && pendingRunAction) {
+          $("run-details-modal").classList.add("hidden");
+          const act = pendingRunAction;
+          pendingRunAction = null;
+          act();
+        }
       } else {
         statusEl.textContent = out.error || "Failed to save profile.";
       }
@@ -502,6 +518,18 @@ async function sendReportNow(overrideEmail = "") {
   }
 }
 
+let pendingRunAction = null;
+
+function launchWithDetailsCheck(runFn) {
+  if (profileState?.profile?.rememberMe) {
+    runFn();
+    return;
+  }
+  pendingRunAction = runFn;
+  $("run-details-form-host").replaceChildren(...buildProfileForm("prerun", profileState?.profile, profileState || {}));
+  $("run-details-modal").classList.remove("hidden");
+}
+
 function startTimedRun() {
   const hrs = (selectedMinutes / 60).toFixed(4);
   $("live-status-chip").textContent = `Starting ${$("dur-summary").textContent}...`;
@@ -512,13 +540,15 @@ function startTimedRun() {
   }).then(() => loadOverview()).catch(() => {});
 }
 
-$("run-once-btn").addEventListener("click", () => {
+function startOneRound() {
   $("live-status-chip").textContent = "Starting 1 round...";
   void fetch("/api/crew/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ once: true }) })
     .then(() => loadOverview()).catch(() => {});
-});
-$("run-6h-btn").addEventListener("click", startTimedRun);
-$("dur-start-btn").addEventListener("click", startTimedRun);
+}
+
+$("run-once-btn").addEventListener("click", () => launchWithDetailsCheck(startOneRound));
+$("run-6h-btn").addEventListener("click", () => launchWithDetailsCheck(startTimedRun));
+$("dur-start-btn").addEventListener("click", () => launchWithDetailsCheck(startTimedRun));
 $("send-report-btn").addEventListener("click", () => { void sendReportNow().catch(() => {}); });
 $("quick-send-btn")?.addEventListener("click", () => { void sendReportNow($("quick-email")?.value || "").catch(() => {}); });
 $("regen-btn").addEventListener("click", () => {
