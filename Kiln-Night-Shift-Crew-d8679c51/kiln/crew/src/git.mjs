@@ -19,7 +19,17 @@ export async function headTimeMs() {
 
 export async function logMentions(text) {
   const { stdout } = await git(["log", "--format=%H %s", "-n", "300"]);
-  return stdout.split("\n").some((line) => line.includes(text));
+  let net = 0;
+  for (const line of stdout.split("\n").reverse()) {
+    if (!line.includes(text)) continue;
+    const subject = line.slice(line.indexOf(" ") + 1);
+    if (/^Revert\b/i.test(subject)) {
+      net = Math.max(0, net - 1);
+    } else {
+      net += 1;
+    }
+  }
+  return net > 0;
 }
 
 // The crew's own evidence and its env file are never part of a fix.
