@@ -503,6 +503,8 @@ function renderLogs() {
   ));
 }
 
+const expandedHistoryIds = new Set();
+
 function renderHistory() {
   const items = overview?.history || [];
   const badge = $("history-badge");
@@ -520,15 +522,19 @@ function renderHistory() {
       const gateCls = gate === "OK" ? "ok" : gate === "ERROR" ? "bad" : "warn";
       const ms = item.meta?.archivedAtMs || Date.parse(item.state?.startedAt || "") || 0;
       const when = ms ? new Date(ms).toLocaleString() : item.id;
-      const pre = h("pre", { className: "md-pre hidden", style: "margin-top:8px" }, item.reportMd || "No morning-report.md was generated for this run.");
+      const isOpen = expandedHistoryIds.has(item.id);
+      const pre = h("pre", { className: `md-pre ${isOpen ? "" : "hidden"}`, style: "margin-top:8px" }, item.reportMd || "No morning-report.md was generated for this run.");
       const toggleBtn = h("button", {
         className: "btn",
         type: "button",
         onClick: () => {
-          const hidden = pre.classList.toggle("hidden");
-          toggleBtn.textContent = hidden ? "View Report" : "Hide Report";
+          const openNow = !expandedHistoryIds.has(item.id);
+          if (openNow) expandedHistoryIds.add(item.id);
+          else expandedHistoryIds.delete(item.id);
+          pre.classList.toggle("hidden", !openNow);
+          toggleBtn.textContent = openNow ? "▾ Hide Report" : "▸ View Report";
         }
-      }, "View Report");
+      }, isOpen ? "▾ Hide Report" : "▸ View Report");
       return h("div", { className: "card" },
         h("div", { className: "card-hd" },
           h("span", {}, `${when} (${item.id})`),
