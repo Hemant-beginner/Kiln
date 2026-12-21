@@ -6,7 +6,7 @@ import { cfg } from "./config.mjs";
 // Codes are stable: the log, the refusal file and the morning report all use them.
 export const CODES = {
   A00: "accepted: safe to attempt unattended",
-  P01: "refused: security finding, a machine must not clear one alone",
+  P01: "refused: security guidelines require human consent; a machine must not modify security findings without human interference",
   P02: "refused: the fix changes behaviour or the public surface",
   P03: "refused: needs a person's judgement",
   P04: "refused: the file is out of bounds for an unattended fix",

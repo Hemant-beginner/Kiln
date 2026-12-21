@@ -169,8 +169,9 @@ export function buildReport() {
 
   lines.push("## What it cost");
   lines.push("");
+  const skippedTime = events.find((event) => event.event === "run.skipped_insufficient_time");
   lines.push(`- 🔵 **${plural(tirion.length, "Tirion turn", "Tirion turns")}**, ${tokensKnown ? `${tokensIn} tokens in / ${tokensOut} out` : "token counts not reported by Tirion"}, **${money(cost)}**`);
-  lines.push(`- 🔵 **${plural(rounds, "round", "rounds")}** over **${span} hours**, ${quiet} of them quiet`);
+  lines.push(`- 🔵 **${plural(rounds, "round", "rounds")}** over **${span} hours**, ${quiet} of them quiet${skippedTime ? ` (stopped early before \`${skippedTime.nextRound}\`: ~${Math.round((skippedTime.estimatedRoundMs ?? 0) / 60000)}m est. > ${Math.round((skippedTime.remainingMs ?? 0) / 60000)}m left)` : ""}`);
   lines.push("");
 
   lines.push("## Where the evidence is");

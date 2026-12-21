@@ -90,6 +90,7 @@ export const triageIssues = tool({
       });
       updateIssue(state, row.key, { status: "refused_policy", code: row.code, reason: row.reason, rule: row.rule, file: row.file });
       markRefused(state, row.key, row.code);
+      log("scout.refuse", { issue: row.key, code: row.code, file: row.file, reason: row.reason });
     }
     if (refusedNow.length > 0) saveState(state);
 

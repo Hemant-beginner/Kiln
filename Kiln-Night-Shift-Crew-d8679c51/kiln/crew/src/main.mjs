@@ -107,13 +107,29 @@ const firstIndex = nextRoundIndex();
 if (firstIndex > 1) log("run.next", { first: roundIdOf(firstIndex), finishedBefore: firstIndex - 1 });
 
 let stopReason = "ceiling";
+const roundDurationsMs = [];
 for (let index = firstIndex; index <= cfg.maxRounds; index += 1) {
-  if (Date.now() >= until) {
+  const remainingBeforeStart = until - Date.now();
+  if (remainingBeforeStart <= 0) {
     stopReason = "window";
     break;
   }
+  if (roundDurationsMs.length > 0) {
+    const avgRoundMs = Math.round(roundDurationsMs.reduce((a, b) => a + b, 0) / roundDurationsMs.length);
+    if (remainingBeforeStart < avgRoundMs) {
+      log("run.skipped_insufficient_time", {
+        nextRound: roundIdOf(index),
+        remainingMs: remainingBeforeStart,
+        estimatedRoundMs: avgRoundMs,
+        reason: "insufficient remaining time to finish another round; stopping cleanly"
+      });
+      stopReason = "window";
+      break;
+    }
+  }
   const roundId = roundIdOf(index);
   const checkpointPath = join(paths.checkpoints, `${roundId}.json`);
+  const roundStartedAt = Date.now();
   log("round.start", { round: roundId });
   let failure = null;
   try {
@@ -139,6 +155,7 @@ for (let index = firstIndex; index <= cfg.maxRounds; index += 1) {
     }
   }
   // The round is finished whether it worked or failed. Mark it, so no restart re-enters it.
+  roundDurationsMs.push(Date.now() - roundStartedAt);
   writeFileSync(doneMarker(roundId), `${new Date().toISOString()}\n`);
   if (process.env.RUN_ONCE === "1") {
     stopReason = "once";
