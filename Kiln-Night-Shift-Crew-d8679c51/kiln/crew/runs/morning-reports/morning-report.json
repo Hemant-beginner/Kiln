@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-18T13:22:47.603Z",
-  "span_hours": 34.6,
-  "rounds": 3,
+  "at": "2026-12-21T01:18:19.308Z",
+  "span_hours": null,
+  "rounds": 0,
   "quiet_rounds": 0,
   "gate": {
     "before": "unknown",
@@ -11,30 +11,14 @@
   "fixed": 0,
   "fixed_unverified": 0,
   "reverted": 0,
-  "failed_rounds": 3,
+  "failed_rounds": 0,
   "refused_changes": 0,
-  "refusals_total": 23,
-  "refusals_by_code": {
-    "P01": 22,
-    "D01": 1
-  },
-  "tirion_turns": 5,
+  "refusals_total": 0,
+  "refusals_by_code": {},
+  "tirion_turns": 0,
   "tokens_in": null,
   "tokens_out": null,
   "cost_usd": null,
-  "flaws": [
-    {
-      "severity": "error",
-      "code": "ROUND_FAILURE",
-      "title": "0 revert(s), 3 failed round(s)",
-      "detail": "r01: no commit and no refusal this round: the Fixer did not finish; r02: no commit and no refusal this round: the Fixer did not finish; r03: no commit and no refusal this round: the Fixer did not finish"
-    },
-    {
-      "severity": "info",
-      "code": "COST_UNREPORTED",
-      "title": "Token cost rates not configured",
-      "detail": "Set COST_IN_PER_MTOK and COST_OUT_PER_MTOK in crew/.env to track USD cost."
-    }
-  ],
+  "flaws": [],
   "commits": []
 }

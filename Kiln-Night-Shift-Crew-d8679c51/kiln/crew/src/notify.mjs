@@ -88,10 +88,18 @@ function buildHtmlEmail(md, data) {
 </body></html>`;
 }
 
-export async function deliverReport({ testOnly = false } = {}) {
-  const profile = loadProfile();
-  if (!profile) {
-    return { ok: false, method: "none", error: "No user profile configured yet. Complete onboarding first." };
+export async function deliverReport({ testOnly = false, toEmail = "" } = {}) {
+  const profile = loadProfile() ?? { deliveryMethod: "local", morningLogDir: "", runLogsDir: "" };
+  if (toEmail && toEmail.includes("@")) {
+    profile.email = toEmail.trim();
+    if (!profile.deliveryMethod || profile.deliveryMethod === "local") {
+      if (profile.resendApiKey || process.env.RESEND_API_KEY) profile.deliveryMethod = "resend";
+      else if (profile.smtpUser || process.env.SMTP_USER) profile.deliveryMethod = "smtp";
+    }
+    try {
+      mkdirSync(paths.runs, { recursive: true });
+      writeFileSync(profilePath, JSON.stringify(profile, null, 2));
+    } catch {}
   }
 
   const synced = syncLocalCopies(profile);
@@ -104,7 +112,21 @@ export async function deliverReport({ testOnly = false } = {}) {
     : `Kiln Morning Report (${data.fixed ?? 0} fixed, ${data.refusals_total ?? 0} refused, Gate: ${data.gate?.after ?? "unknown"})`;
 
   const method = profile.deliveryMethod || "local";
+  const mailtoUrl = profile.email
+    ? `mailto:${encodeURIComponent(profile.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(md.slice(0, 1800))}`
+    : null;
+
   if (method === "local") {
+    if (profile.email && toEmail) {
+      return {
+        ok: false,
+        method: "mailto",
+        synced,
+        to: profile.email,
+        mailtoUrl,
+        error: "No SMTP/Resend key configured yet — click 'Open in Mail App' or add SMTP/Resend credentials in Account & Paths."
+      };
+    }
     return { ok: true, method: "local", synced, message: "Saved to local PC directories." };
   }
 
@@ -151,8 +173,12 @@ export async function deliverReport({ testOnly = false } = {}) {
   }
 
   if (method === "smtp") {
-    if (!profile.smtpHost || !profile.smtpUser || !profile.smtpPass || !profile.email) {
-      return { ok: false, method, synced, error: "SMTP host, user, password/app-password, and recipient email are required." };
+    const smtpHost = profile.smtpHost || process.env.SMTP_HOST;
+    const smtpPort = profile.smtpPort || process.env.SMTP_PORT || 587;
+    const smtpUser = profile.smtpUser || process.env.SMTP_USER;
+    const smtpPass = profile.smtpPass || process.env.SMTP_PASS;
+    if (!smtpHost || !smtpUser || !smtpPass || !profile.email) {
+      return { ok: false, method, synced, mailtoUrl, error: "SMTP host, user, password/app-password, and recipient email are required." };
     }
     // Use PowerShell .NET SmtpClient on Windows (zero npm dependencies required)
     const tempHtml = join(paths.runs, ".mail-body.html");
@@ -161,21 +187,21 @@ export async function deliverReport({ testOnly = false } = {}) {
       $ErrorActionPreference = 'Stop'
       $body = Get-Content -Raw -Encoding UTF8 '${tempHtml.replace(/'/g, "''")}'
       $msg = New-Object System.Net.Mail.MailMessage
-      $msg.From = '${String(profile.smtpUser).replace(/'/g, "''")}'
+      $msg.From = '${String(smtpUser).replace(/'/g, "''")}'
       $msg.To.Add('${String(profile.email).replace(/'/g, "''")}')
       $msg.Subject = '${subject.replace(/'/g, "''")}'
       $msg.IsBodyHtml = $true
       $msg.Body = $body
-      $smtp = New-Object System.Net.Mail.SmtpClient('${String(profile.smtpHost).replace(/'/g, "''")}', ${Number(profile.smtpPort || 587)})
+      $smtp = New-Object System.Net.Mail.SmtpClient('${String(smtpHost).replace(/'/g, "''")}', ${Number(smtpPort)})
       $smtp.EnableSsl = $true
-      $smtp.Credentials = New-Object System.Net.NetworkCredential('${String(profile.smtpUser).replace(/'/g, "''")}', '${String(profile.smtpPass).replace(/'/g, "''")}')
+      $smtp.Credentials = New-Object System.Net.NetworkCredential('${String(smtpUser).replace(/'/g, "''")}', '${String(smtpPass).replace(/'/g, "''")}')
       $smtp.Send($msg)
     `;
     try {
       await execFileAsync("powershell", ["-NoProfile", "-Command", ps], { timeout: 20000 });
       return { ok: true, method, synced, to: profile.email };
     } catch (err) {
-      return { ok: false, method, synced, error: String(err.stderr || err.message).slice(0, 300) };
+      return { ok: false, method, synced, mailtoUrl, error: String(err.stderr || err.message).slice(0, 300) };
     }
   }
 
@@ -184,7 +210,9 @@ export async function deliverReport({ testOnly = false } = {}) {
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   const testOnly = process.argv.includes("--test");
-  const result = await deliverReport({ testOnly });
+  const toIdx = process.argv.indexOf("--to");
+  const toEmail = toIdx > -1 && process.argv[toIdx + 1] ? process.argv[toIdx + 1] : "";
+  const result = await deliverReport({ testOnly, toEmail });
   console.log(JSON.stringify(result));
   process.exit(result.ok ? 0 : 1);
 }

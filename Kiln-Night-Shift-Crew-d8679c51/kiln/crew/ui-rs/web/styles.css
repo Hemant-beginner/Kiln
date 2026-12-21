@@ -189,3 +189,137 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); min-
   .form-grid { grid-template-columns: 1fr; }
   .lrow { grid-template-columns: 34px 70px 44px 1fr; }
 }
+
+/* ---- Live Visual Pipeline & Terminal GUI ---- */
+.pipeline {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px;
+}
+.agent-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 6px; position: relative;
+}
+.agent-card.working { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25); }
+.agent-card.done { border-color: var(--ok); }
+.agent-card.error { border-color: var(--bad); }
+.agent-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.agent-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.pulse-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--muted); }
+.working .pulse-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.done .pulse-dot { background: var(--ok); }
+.error .pulse-dot { background: var(--bad); }
+
+.live-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 12px; }
+.diff-pre {
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px; max-height: 220px; overflow: auto; font-size: 11.5px; line-height: 1.5; white-space: pre-wrap;
+}
+.term-stream {
+  background: #070a10; color: #dbe2ef; padding: 12px 14px; max-height: 360px; overflow: auto;
+  font-size: 12px; line-height: 1.6;
+}
+body.theme-light .term-stream { background: #161c2b; color: #e7ebf3; }
+.tline { display: flex; gap: 10px; align-items: baseline; padding: 2px 0; }
+.tline.lvl-ok .tev, .tline.lvl-ok .targs { color: #5ec98a; }
+.tline.lvl-warn .tev, .tline.lvl-warn .targs { color: #e5b567; }
+.tline.lvl-orange .tev, .tline.lvl-orange .targs { color: #f59e0b; }
+.tline.lvl-error .tev, .tline.lvl-error .targs { color: #e56b6b; }
+.tline.lvl-agent .tev { color: #7aa7f0; }
+.tline.lvl-trace { opacity: 0.45; }
+
+@media (max-width: 860px) {
+  .pipeline, .live-grid { grid-template-columns: 1fr; }
+}
+
+/* ---- Themed Scrollbars (Dark & Light) ---- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--accent); border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* ---- Duration Card & Slider ---- */
+.duration-card { margin-bottom: 14px; }
+.dur-body { gap: 12px; }
+.dur-slider-wrap { display: flex; flex-direction: column; gap: 5px; }
+.dur-slider {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 7px;
+  border-radius: 999px; background: var(--card); border: 1px solid var(--line); outline: none; cursor: pointer;
+}
+.dur-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--accent); cursor: grab;
+}
+.dur-slider::-moz-range-thumb {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--panel); cursor: grab;
+}
+.dur-ticks { display: flex; justify-content: space-between; font-size: 10.5px; padding: 0 2px; }
+.dur-controls { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dur-inputs { display: flex; gap: 10px; align-items: center; }
+.dur-num-lbl { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.dur-num { width: 76px; text-align: center; padding: 6px 8px; }
+.dur-presets { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+/* ---- Draggable Split & Resizable Cards ---- */
+.split-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, var(--split-left, 1fr)) 10px minmax(280px, 1fr);
+  gap: 0;
+  align-items: stretch;
+}
+.split-handle {
+  cursor: col-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.split-handle::after {
+  content: "";
+  width: 4px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background 0.15s;
+}
+.split-handle:hover::after, .split-handle.dragging::after { background: var(--accent); }
+
+.resizable-card { resize: vertical; overflow: auto; min-height: 150px; }
+.agent-card { resize: vertical; overflow: auto; min-height: 105px; }
+.term-stream { min-height: 180px; resize: vertical; overflow: auto; }
+.diff-pre { min-height: 120px; resize: vertical; overflow: auto; }
+.log-stream { min-height: 220px; resize: vertical; overflow: auto; }
+
+@media (max-width: 860px) {
+  .split-grid { grid-template-columns: 1fr; gap: 12px; }
+  .split-handle { display: none; }
+}
+
+/* ---- Total & Per-Agent Progress Bars ---- */
+.total-prog-card { margin-bottom: 14px; }
+.prog-track {
+  width: 100%; height: 8px; border-radius: 999px; background: var(--card);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.prog-track.total { height: 11px; }
+.prog-fill {
+  height: 100%; border-radius: 999px; background: var(--blue);
+  transition: width 0.35s ease, background 0.25s ease;
+}
+.prog-fill.working { background: linear-gradient(90deg, var(--accent), #fbbf24); }
+.prog-fill.done { background: var(--ok); }
+.prog-fill.error { background: var(--bad); }
+.prog-meta { display: flex; justify-content: space-between; font-size: 11.5px; flex-wrap: wrap; gap: 8px; }
+.agent-prog-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.agent-prog-pct { font-size: 11px; font-weight: 700; min-width: 34px; text-align: right; color: var(--muted); }
+.wo-detail-grid { display: grid; grid-template-columns: 105px 1fr; gap: 6px 10px; font-size: 12.5px; align-items: baseline; }
+.wo-lbl { color: var(--muted); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }

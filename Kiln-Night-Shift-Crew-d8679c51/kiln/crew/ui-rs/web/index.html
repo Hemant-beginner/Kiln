@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kiln Night Shift — Rust Control Dashboard</title>
+  <title>Kiln Night Shift — Live Visual Console</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body class="theme-dark">
@@ -12,28 +12,132 @@
     <div class="brand">
       <img src="/assets/kiln-logo.svg" alt="Kiln Logo" class="logo">
       <div>
-        <div class="brand-name">Kiln <span class="rust-pill">Rust UI</span></div>
-        <div class="brand-sub">Autonomous Night Shift Crew · Tirion + Omega + SonarQube</div>
+        <div class="brand-name">Kiln <span class="rust-pill">Rust GUI</span></div>
+        <div class="brand-sub">Live Pipeline · Terminal · Morning Report</div>
       </div>
     </div>
 
     <nav class="nav" id="nav">
-      <button class="nav-btn on" data-tab="report" type="button">Morning Report</button>
+      <button class="nav-btn on" data-tab="live" type="button">Live Console</button>
+      <button class="nav-btn" data-tab="report" type="button">Morning Report</button>
       <button class="nav-btn" data-tab="logs" type="button">Log &amp; Flaws <span class="badge hidden" id="flaw-badge">0</span></button>
-      <button class="nav-btn" data-tab="hackathon" type="button">Hackathon Audit <span class="badge warn hidden" id="hack-badge">0</span></button>
-      <button class="nav-btn" data-tab="account" type="button">Account &amp; Paths</button>
+      <button class="nav-btn" data-tab="account" type="button">Email &amp; Paths</button>
     </nav>
 
     <div class="top-actions">
-      <span class="user-chip" id="user-chip">Not connected</span>
+      <span class="user-chip" id="live-status-chip">Idle</span>
       <button class="btn" id="theme-btn" type="button">Light Mode</button>
-      <button class="btn primary" id="send-now-btn" type="button">Send Report</button>
+      <button class="btn" id="run-once-btn" type="button">Run 1 Round</button>
+      <button class="btn primary" id="run-6h-btn" type="button">Start Run</button>
     </div>
   </header>
 
   <main class="main">
-    <!-- TAB 1: MORNING REPORT -->
-    <section class="tab-view" id="tab-report">
+    <!-- TAB 1: LIVE VISUAL CONSOLE (DEFAULT) -->
+    <section class="tab-view" id="tab-live">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Autonomous Pipeline</div>
+          <h1>Live Crew Progress &amp; Terminal</h1>
+        </div>
+        <div class="actions">
+          <span class="pill accent mono" id="live-countdown">Countdown: 06:00:00</span>
+          <span class="pill blue mono" id="live-round-pill">Rounds done: 0</span>
+          <span class="pill ok mono" id="live-gate-pill">Gate: —</span>
+          <button class="btn" id="reset-layout-btn" type="button" title="Reset dragged card sizes">Reset Layout</button>
+        </div>
+      </div>
+
+      <!-- Run Duration Card (Slider + Hours/Minutes + Presets) -->
+      <div class="card duration-card" id="duration-card">
+        <div class="card-hd">
+          <span>Run Duration</span>
+          <span class="pill accent mono" id="dur-summary">6h 0m (360 min)</span>
+        </div>
+        <div class="card-bd dur-body">
+          <div class="dur-slider-wrap">
+            <input type="range" id="dur-slider" class="dur-slider" min="1" max="720" step="1" value="360" aria-label="Run duration in minutes">
+            <div class="dur-ticks mono muted">
+              <span>1m</span><span>15m</span><span>1h</span><span>3h</span><span>6h</span><span>9h</span><span>12h</span>
+            </div>
+          </div>
+          <div class="dur-controls">
+            <div class="dur-inputs">
+              <label class="dur-num-lbl">
+                <span>Hours</span>
+                <input type="number" id="dur-hours" class="input mono dur-num" min="0" max="12" value="6" aria-label="Hours">
+              </label>
+              <label class="dur-num-lbl">
+                <span>Minutes</span>
+                <input type="number" id="dur-mins" class="input mono dur-num" min="0" max="59" value="0" aria-label="Minutes">
+              </label>
+            </div>
+            <div class="dur-presets" id="dur-presets">
+              <button class="chip" data-mins="15" type="button">15m Test</button>
+              <button class="chip" data-mins="60" type="button">1h</button>
+              <button class="chip" data-mins="180" type="button">3h</button>
+              <button class="chip on" data-mins="360" type="button">6h Hackathon</button>
+              <button class="chip" data-mins="480" type="button">8h</button>
+            </div>
+            <button class="btn primary" id="dur-start-btn" type="button">Start Timed Run</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Total Progress Bar -->
+      <div class="card total-prog-card" id="total-prog-card">
+        <div class="card-hd">
+          <span>Overall Round &amp; Session Progress</span>
+          <span class="pill blue mono" id="total-prog-pct">0%</span>
+        </div>
+        <div class="card-bd" style="gap:8px">
+          <div class="prog-track total">
+            <div class="prog-fill" id="total-prog-fill" style="width:0%"></div>
+          </div>
+          <div class="prog-meta mono muted" id="total-prog-meta">Waiting for first round...</div>
+        </div>
+      </div>
+
+      <!-- 3-Agent Visual Pipeline -->
+      <div class="pipeline" id="pipeline"></div>
+
+      <!-- Draggable Split: Work Order + Live Diff -->
+      <div class="split-grid" id="split-grid">
+        <div class="card resizable-card" id="wo-card">
+          <div class="card-hd">
+            <span>Active Work Order</span>
+            <span class="pill accent mono" id="wo-issue">waiting</span>
+          </div>
+          <div class="card-bd" id="wo-body">
+            <div class="muted">No active work order yet. Click <strong>Run 1 Round</strong> or <strong>Start Timed Run</strong> to begin.</div>
+          </div>
+        </div>
+
+        <div class="split-handle" id="split-handle" title="Drag to resize panels"></div>
+
+        <div class="card resizable-card" id="diff-card">
+          <div class="card-hd">
+            <span>Live Git Diff</span>
+            <span class="pill blue mono" id="diff-stat">clean</span>
+          </div>
+          <div class="card-bd">
+            <pre class="diff-pre mono" id="live-diff">No uncommitted diff on disk.</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Color-Coded Terminal Stream (Vertically Resizable) -->
+      <div class="card resizable-card" id="term-card" style="margin-top:14px">
+        <div class="card-hd">
+          <span>Live Terminal Output (<span class="mono">runs/night-shift.log</span>)</span>
+          <span class="muted mono" id="live-line-count">0 lines</span>
+        </div>
+        <div class="term-stream mono" id="live-terminal"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MORNING REPORT -->
+    <section class="tab-view hidden" id="tab-report">
       <div class="sec-head">
         <div>
           <div class="eyebrow">Morning Digest</div>
@@ -45,6 +149,18 @@
           <button class="btn primary" id="send-report-btn" type="button">Email / Send Report</button>
         </div>
       </div>
+      <div id="quick-mail-bar" class="card" style="margin-bottom:14px">
+        <div class="card-bd" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div>
+            <strong>Send Morning Report to Mail</strong>
+            <div class="muted">Enter your email address to send <code>morning-report.md</code> directly.</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex:1;max-width:440px">
+            <input id="quick-email" class="input" type="email" aria-label="Recipient email address" placeholder="you@example.com">
+            <button id="quick-send-btn" class="btn primary" type="button" style="white-space:nowrap">Send to Mail</button>
+          </div>
+        </div>
+      </div>
       <div id="delivery-banner" class="banner hidden"></div>
       <div id="report-dashboard" class="stack"></div>
       <div id="report-md-box" class="hidden">
@@ -52,7 +168,7 @@
       </div>
     </section>
 
-    <!-- TAB 2: COLOR-CODED LOG & FLAWS -->
+    <!-- TAB 3: COLOR-CODED LOG & FLAWS -->
     <section class="tab-view hidden" id="tab-logs">
       <div class="sec-head">
         <div>
@@ -76,45 +192,17 @@
       <div id="log-stream" class="log-stream mono"></div>
     </section>
 
-    <!-- TAB 3: HACKATHON AUDIT -->
-    <section class="tab-view hidden" id="tab-hackathon">
-      <div class="sec-head">
-        <div>
-          <div class="eyebrow">WeMakeDevs Night Shift (Dec 17–23, 2026)</div>
-          <h1>Hackathon Readiness &amp; Gap Audit</h1>
-        </div>
-        <div class="actions">
-          <a class="btn" href="https://www.wemakedevs.org/hackathons/nightshift" target="_blank" rel="noreferrer">Open Hackathon Page</a>
-        </div>
-      </div>
-      <div id="hackathon-list" class="stack"></div>
-    </section>
-
-    <!-- TAB 4: ACCOUNT & LOCAL PATHS -->
+    <!-- TAB 4: EMAIL & LOCAL PATHS -->
     <section class="tab-view hidden" id="tab-account">
       <div class="sec-head">
         <div>
-          <div class="eyebrow">Connected Account &amp; Local Storage</div>
-          <h1>Report Delivery &amp; PC Log Paths</h1>
+          <div class="eyebrow">Optional Delivery &amp; Local Storage</div>
+          <h1>Email Settings &amp; PC Log Paths</h1>
         </div>
       </div>
       <div id="account-form-host"></div>
     </section>
   </main>
-</div>
-
-<!-- FIRST-SIGNUP / ONBOARDING MODAL -->
-<div class="modal-backdrop hidden" id="onboard-modal">
-  <div class="modal">
-    <div class="modal-head">
-      <img src="/assets/kiln-logo.svg" alt="Kiln" class="logo-sm">
-      <div>
-        <h2>Welcome to Kiln Night Shift</h2>
-        <p>First-time setup: connect your account/email for morning reports and choose where logs are kept on your PC.</p>
-      </div>
-    </div>
-    <div id="onboard-form-host"></div>
-  </div>
 </div>
 
 <script src="/app.js"></script>

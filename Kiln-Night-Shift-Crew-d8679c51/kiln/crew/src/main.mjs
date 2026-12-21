@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cfg, paths, requireEnv } from "./config.mjs";
@@ -27,6 +27,13 @@ function launchRustDashboard() {
     });
     ui.unref();
     log("ui.started", { url: `http://127.0.0.1:${port}`, bin: exeName });
+    if (process.env.KILN_NO_OPEN !== "1") {
+      const url = `http://127.0.0.1:${port}`;
+      const opener = process.platform === "win32"
+        ? spawn("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore", windowsHide: true })
+        : spawn(process.platform === "darwin" ? "open" : "xdg-open", [url], { detached: true, stdio: "ignore" });
+      opener.unref();
+    }
   } catch (err) {
     log("ui.start_failed", { error: String(err.message ?? err).slice(0, 160) });
   }
@@ -35,6 +42,37 @@ function launchRustDashboard() {
 requireEnv(["SONAR_TOKEN", "SONAR_PROJECT"]);
 mkdirSync(paths.orders, { recursive: true });
 mkdirSync(paths.checkpoints, { recursive: true });
+
+// Prevent two crew processes from writing to the same runs/ directory simultaneously.
+const lockFile = join(paths.runs, "crew.lock");
+if (existsSync(lockFile)) {
+  const existingPid = Number(readFileSync(lockFile, "utf8").trim());
+  let alive = false;
+  if (Number.isFinite(existingPid) && existingPid > 0 && existingPid !== process.pid) {
+    try {
+      process.kill(existingPid, 0);
+      alive = true;
+    } catch {
+      alive = false;
+    }
+  }
+  if (alive) {
+    console.error(`Another crew process is already running (pid=${existingPid}). Stop it before starting a new run.`);
+    process.exit(1);
+  }
+}
+writeFileSync(lockFile, `${process.pid}\n`);
+const releaseLock = () => {
+  try {
+    if (existsSync(lockFile) && Number(readFileSync(lockFile, "utf8").trim()) === process.pid) {
+      rmSync(lockFile, { force: true });
+    }
+  } catch {}
+};
+process.on("exit", releaseLock);
+process.on("SIGINT", () => { releaseLock(); process.exit(130); });
+process.on("SIGTERM", () => { releaseLock(); process.exit(143); });
+
 launchRustDashboard();
 
 const state = loadState();

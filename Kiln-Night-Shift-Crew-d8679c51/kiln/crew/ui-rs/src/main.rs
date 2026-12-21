@@ -222,6 +222,17 @@ fn build_overview_json(cfg: &Config) -> String {
     let state_json = read_to_string_opt(&runs.join("state.json"));
     let refusals_raw = read_to_string_opt(&runs.join("refusals.jsonl"));
     let profile_raw = read_to_string_opt(&profile_path(cfg));
+    let work_order_raw = read_to_string_opt(&runs.join("work-orders").join("current.json"));
+    let done_count = fs::read_dir(runs.join("checkpoints"))
+        .map(|d| d.filter_map(|e| e.ok()).filter(|e| e.file_name().to_string_lossy().ends_with(".done")).count())
+        .unwrap_or(0);
+    let git_diff = Command::new("git")
+        .args(["-C", &cfg.repo_root.to_string_lossy(), "diff", "--unified=5", "--no-color"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).chars().take(12000).collect::<String>())
+        .unwrap_or_default();
 
     let lines: Vec<&str> = log_raw.lines().filter(|l| !l.trim().is_empty()).collect();
     let total_lines = lines.len();
@@ -294,11 +305,15 @@ fn build_overview_json(cfg: &Config) -> String {
     let report_json_val = if report_json.trim().is_empty() { "{}" } else { report_json.trim() };
     let state_json_val = if state_json.trim().is_empty() { "{}" } else { state_json.trim() };
     let profile_val = if profile_raw.trim().is_empty() { "null" } else { profile_raw.trim() };
+    let order_val = if work_order_raw.trim().is_empty() { "null" } else { work_order_raw.trim() };
 
     format!(
-        "{{\"totalLines\":{},\"refusalCount\":{},\"entries\":{},\"flaws\":{},\"reportMd\":\"{}\",\"reportData\":{},\"state\":{},\"profile\":{}}}",
+        "{{\"totalLines\":{},\"refusalCount\":{},\"doneRounds\":{},\"workOrder\":{},\"gitDiff\":\"{}\",\"entries\":{},\"flaws\":{},\"reportMd\":\"{}\",\"reportData\":{},\"state\":{},\"profile\":{}}}",
         total_lines,
         refusal_count,
+        done_count,
+        order_val,
+        json_escape(&git_diff),
         log_entries_json,
         flaws_json,
         json_escape(&report_md),
@@ -474,13 +489,46 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
                 }
             }
         }
+        ("POST", "/api/crew/start") => {
+            let is_once = body_str.contains("\"once\":true") || body_str.contains("\"once\": true");
+            let hours_val = extract_json_str(&body_str, "hours").unwrap_or_default();
+            let mut cmd = Command::new("node");
+            cmd.arg("src/main.mjs")
+                .current_dir(&cfg.crew_dir)
+                .env("KILN_NO_OPEN", "1")
+                .env("KILN_NO_UI", "1");
+            if is_once {
+                cmd.env("RUN_ONCE", "1");
+            } else if let Ok(h) = hours_val.trim().parse::<f64>() {
+                if h > 0.0 {
+                    cmd.env("RUN_HOURS", format!("{:.4}", h));
+                    if h < 1.0 {
+                        cmd.env("ROUND_SLEEP_MS", "120000");
+                    }
+                }
+            }
+            match cmd.spawn() {
+                Ok(child) => {
+                    let resp = format!("{{\"started\":true,\"pid\":{},\"once\":{}}}", child.id(), is_once);
+                    send_response(&mut stream, "200 OK", "application/json; charset=utf-8", resp.as_bytes());
+                }
+                Err(e) => {
+                    let resp = format!("{{\"started\":false,\"error\":\"{}\"}}", json_escape(&e.to_string()));
+                    send_response(&mut stream, "500 Internal Server Error", "application/json; charset=utf-8", resp.as_bytes());
+                }
+            }
+        }
         ("POST", "/api/report/send") => {
             let is_test = body_str.contains("\"test\":true") || body_str.contains("\"test\": true");
-            let args: Vec<&str> = if is_test {
-                vec!["src/notify.mjs", "--test"]
-            } else {
-                vec!["src/notify.mjs"]
-            };
+            let email = extract_json_str(&body_str, "email").unwrap_or_default();
+            let mut args: Vec<&str> = vec!["src/notify.mjs"];
+            if is_test {
+                args.push("--test");
+            }
+            if !email.trim().is_empty() {
+                args.push("--to");
+                args.push(email.trim());
+            }
             match run_node_script(&cfg, &args) {
                 Ok(out) => send_response(&mut stream, "200 OK", "application/json; charset=utf-8", out.as_bytes()),
                 Err(out) => send_response(&mut stream, "400 Bad Request", "application/json; charset=utf-8", out.as_bytes()),

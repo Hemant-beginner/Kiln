@@ -29,7 +29,77 @@ $("nav").addEventListener("click", (e) => {
   const tab = btn.dataset.tab;
   for (const b of $("nav").querySelectorAll(".nav-btn")) b.classList.toggle("on", b === btn);
   for (const s of document.querySelectorAll(".tab-view")) s.classList.toggle("hidden", s.id !== `tab-${tab}`);
-  if (tab === "hackathon") void loadHackathon().catch(() => {});
+});
+
+/* ---------------------------------------------------------- duration control */
+let selectedMinutes = 360;
+
+function syncDuration(mins) {
+  selectedMinutes = Math.max(1, Math.min(720, Math.round(Number(mins) || 360)));
+  const hrs = Math.floor(selectedMinutes / 60);
+  const rem = selectedMinutes % 60;
+  $("dur-slider").value = String(selectedMinutes);
+  $("dur-hours").value = String(hrs);
+  $("dur-mins").value = String(rem);
+  $("dur-summary").textContent = `${hrs}h ${rem}m (${selectedMinutes} min)`;
+  $("run-6h-btn").textContent = `Start ${hrs > 0 ? `${hrs}h` : ""}${rem > 0 ? `${rem}m` : ""} Run`;
+  for (const chip of $("dur-presets").querySelectorAll("[data-mins]")) {
+    chip.classList.toggle("on", Number(chip.dataset.mins) === selectedMinutes);
+  }
+}
+
+$("dur-slider").addEventListener("input", (e) => syncDuration(e.target.value));
+$("dur-hours").addEventListener("input", () => {
+  const hVal = Math.max(0, Math.min(12, Number($("dur-hours").value) || 0));
+  const mVal = Math.max(0, Math.min(59, Number($("dur-mins").value) || 0));
+  syncDuration(hVal * 60 + mVal);
+});
+$("dur-mins").addEventListener("input", () => {
+  const hVal = Math.max(0, Math.min(12, Number($("dur-hours").value) || 0));
+  const mVal = Math.max(0, Math.min(59, Number($("dur-mins").value) || 0));
+  syncDuration(hVal * 60 + mVal);
+});
+$("dur-presets").addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-mins]");
+  if (chip) syncDuration(chip.dataset.mins);
+});
+
+/* -------------------------------------------------------- draggable resizer */
+(function initSplitResizer() {
+  const grid = $("split-grid");
+  const handle = $("split-handle");
+  if (!grid || !handle) return;
+  try {
+    const saved = localStorage.getItem("kiln.splitLeft");
+    if (saved) grid.style.setProperty("--split-left", saved);
+  } catch {}
+  let dragging = false;
+  handle.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    dragging = true;
+    handle.classList.add("dragging");
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    const rect = grid.getBoundingClientRect();
+    const px = Math.max(260, Math.min(rect.width - 290, e.clientX - rect.left));
+    const pct = `${((px / rect.width) * 100).toFixed(1)}%`;
+    grid.style.setProperty("--split-left", pct);
+    try { localStorage.setItem("kiln.splitLeft", pct); } catch {}
+  });
+  window.addEventListener("mouseup", () => {
+    if (!dragging) return;
+    dragging = false;
+    handle.classList.remove("dragging");
+  });
+})();
+
+$("reset-layout-btn").addEventListener("click", () => {
+  $("split-grid").style.removeProperty("--split-left");
+  try { localStorage.removeItem("kiln.splitLeft"); } catch {}
+  for (const el of document.querySelectorAll(".resizable-card, .agent-card, .term-stream, .diff-pre, .log-stream")) {
+    el.style.height = "";
+  }
 });
 
 $("theme-btn").addEventListener("click", () => {
@@ -39,7 +109,150 @@ $("theme-btn").addEventListener("click", () => {
   $("theme-btn").textContent = light ? "Dark Mode" : "Light Mode";
 });
 
-/* -------------------------------------------------------- profile & signup */
+/* ------------------------------------------------------- live visual console */
+function computeAgentStates(entries) {
+  const nonCkpt = entries.filter((e) => e.event !== "round.checkpoint");
+  let lastStartIdx = -1;
+  for (let i = nonCkpt.length - 1; i >= 0; i -= 1) {
+    if (nonCkpt[i].event === "round.start") { lastStartIdx = i; break; }
+  }
+  const roundEvents = lastStartIdx >= 0 ? nonCkpt.slice(lastStartIdx) : nonCkpt;
+  const evSet = new Set(roundEvents.map((e) => e.event));
+  const last = roundEvents[roundEvents.length - 1];
+  const ev = last?.event || "";
+
+  let scoutPct = 0;
+  if (evSet.has("round.start")) scoutPct = 20;
+  if (evSet.has("scout.triage")) scoutPct = 60;
+  if (evSet.has("scout.order") || evSet.has("order")) scoutPct = 100;
+
+  let fixerPct = 0;
+  if (evSet.has("fixer.tirion.start")) fixerPct = 25;
+  if (evSet.has("fixer.tirion.end")) fixerPct = 55;
+  if (evSet.has("fixer.review")) fixerPct = 75;
+  if (evSet.has("fixer.checks")) fixerPct = 90;
+  if (evSet.has("fixer.commit") || evSet.has("fixer.refuse")) fixerPct = 100;
+
+  let gatePct = 0;
+  if (evSet.has("gate.read")) gatePct = 50;
+  if (evSet.has("gate.keep") || evSet.has("gate.revert")) gatePct = 85;
+  if (evSet.has("round.close") || evSet.has("round.end")) gatePct = 100;
+
+  if (evSet.has("round.quiet")) scoutPct = 100;
+
+  let scoutState = scoutPct === 100 ? "done" : scoutPct > 0 ? "working" : "idle";
+  let fixerState = fixerPct === 100 ? (evSet.has("fixer.refuse") ? "error" : "done") : fixerPct > 0 ? "working" : scoutState === "done" ? "waiting" : "idle";
+  let gateState = gatePct === 100 ? (evSet.has("gate.revert") ? "error" : "done") : gatePct > 0 ? "working" : fixerState === "done" ? "waiting" : "idle";
+
+  if (ev === "round.failed") {
+    if (gatePct > 0) gateState = "error";
+    else if (fixerPct > 0) fixerState = "error";
+    else scoutState = "error";
+  }
+
+  const totalPct = Math.round((scoutPct * 0.25) + (fixerPct * 0.50) + (gatePct * 0.25));
+  const lastFor = (prefix) => [...roundEvents].reverse().find((e) => e.event.startsWith(prefix));
+  return {
+    totalPct,
+    activeEvent: ev || "idle",
+    agents: [
+      { name: "Scout", role: "SonarQube triage & work order", state: scoutState, pct: scoutPct, last: lastFor("scout.") },
+      { name: "Fixer", role: "Tirion edit -> diff gate -> checks -> commit", state: fixerState, pct: fixerPct, last: lastFor("fixer.") },
+      { name: "Gatekeeper", role: "SonarCloud quality gate -> keep / revert", state: gateState, pct: gatePct, last: lastFor("gate.") }
+    ]
+  };
+}
+
+function renderLiveConsole() {
+  const entries = overview?.entries || [];
+  const { totalPct, activeEvent, agents } = computeAgentStates(entries);
+  const working = agents.find((a) => a.state === "working");
+  const hasErr = agents.some((a) => a.state === "error");
+  $("live-status-chip").textContent = working ? `Running: ${working.name}` : entries.length ? (hasErr ? "Attention Needed" : "Idle / Complete") : "Ready";
+  $("live-round-pill").textContent = `Rounds done: ${overview?.doneRounds ?? 0}`;
+  const gate = overview?.reportData?.gate?.after || overview?.state?.gate?.last || "—";
+  $("live-gate-pill").textContent = `Gate: ${gate}`;
+
+  $("total-prog-pct").textContent = `${totalPct}%`;
+  const fill = $("total-prog-fill");
+  fill.style.width = `${totalPct}%`;
+  fill.className = `prog-fill ${hasErr ? "error" : totalPct === 100 ? "done" : working ? "working" : ""}`;
+
+  const st = overview?.state || {};
+  const winText = st.startedAt && st.until
+    ? `Window: ${String(st.startedAt).slice(11, 16)} -> ${String(st.until).slice(11, 16)} UTC`
+    : "Window: not started yet";
+  $("total-prog-meta").replaceChildren(
+    h("span", {}, `Current stage: ${activeEvent}`),
+    h("span", {}, `Scout ${agents[0].pct}% · Fixer ${agents[1].pct}% · Gatekeeper ${agents[2].pct}%`),
+    h("span", {}, winText)
+  );
+
+  $("pipeline").replaceChildren(...agents.map((a) =>
+    h("div", { className: `agent-card ${a.state}` },
+      h("div", { className: "agent-top" },
+        h("div", { className: "agent-name" }, h("span", { className: "pulse-dot" }), a.name),
+        h("span", { className: `pill ${a.state === "done" ? "ok" : a.state === "working" ? "accent" : a.state === "error" ? "bad" : "blue"}` }, a.state.toUpperCase())
+      ),
+      h("div", { className: "muted" }, a.role),
+      h("div", { className: "agent-prog-row" },
+        h("div", { className: "prog-track" },
+          h("div", { className: `prog-fill ${a.state}`, style: `width:${a.pct}%` })
+        ),
+        h("span", { className: "agent-prog-pct mono" }, `${a.pct}%`)
+      ),
+      h("div", { className: "mono", style: "font-size:11.5px;margin-top:4px;word-break:break-word" },
+        a.last ? `${a.last.event} ${a.last.args}` : "Waiting for round..."
+      )
+    )
+  ));
+
+  const wo = overview?.workOrder;
+  $("wo-issue").textContent = wo?.issueKey || "waiting";
+  if (wo) {
+    $("wo-body").replaceChildren(
+      h("div", { className: "wo-detail-grid" },
+        h("span", { className: "wo-lbl" }, "Problem"),
+        h("strong", {}, wo.why || wo.instruction || wo.issueKey),
+        h("span", { className: "wo-lbl" }, "Target File"),
+        h("span", { className: "mono" }, wo.file || "unknown"),
+        h("span", { className: "wo-lbl" }, "Sonar Rule"),
+        h("span", { className: "mono" }, wo.rule || "unknown"),
+        h("span", { className: "wo-lbl" }, "Round"),
+        h("span", { className: "mono" }, `${wo.round || "r01"} · ${wo.createdAt ? wo.createdAt.replace("T", " ").slice(0, 19) + " UTC" : ""}`),
+        h("span", { className: "wo-lbl" }, "Fixer Plan"),
+        h("span", {}, wo.instruction || "Apply minimal safe fix without altering behaviour."),
+        h("span", { className: "wo-lbl" }, "Safety Gate"),
+        h("span", { style: "color:var(--ok)" }, wo.safety || "Policy accepted (1 file, no test/manifest edit)")
+      )
+    );
+  } else {
+    $("wo-body").replaceChildren(h("div", { className: "muted" }, "No active work order yet. Click Run 1 Round or Start 6h Run to begin."));
+  }
+
+  const diff = (overview?.gitDiff || "").trim();
+  $("diff-stat").textContent = diff ? "modified" : "clean";
+  $("live-diff").textContent = diff || "No uncommitted diff on disk.";
+
+  const term = $("live-terminal");
+  const atBottom = term.scrollHeight - term.scrollTop - term.clientHeight < 40;
+  const recent = entries.slice(-80);
+  $("live-line-count").textContent = `${overview?.totalLines ?? 0} lines`;
+  if (recent.length === 0) {
+    term.replaceChildren(h("div", { className: "muted" }, "No log lines yet. Start a round to watch live output here."));
+  } else {
+    term.replaceChildren(...recent.map((e) =>
+      h("div", { className: `tline lvl-${e.level || "info"}` },
+        h("span", { className: "muted" }, (e.at || "").slice(11, 19)),
+        h("span", { className: "tev", style: "font-weight:600" }, e.event || ""),
+        h("span", { className: "targs" }, e.args || "")
+      )
+    ));
+    if (atBottom) term.scrollTop = term.scrollHeight;
+  }
+}
+
+/* -------------------------------------------------------- email & local paths */
 function buildProfileForm(prefix, prof, defaults) {
   const p = prof || {};
   const m = p.deliveryMethod || "smtp";
@@ -82,18 +295,18 @@ function buildProfileForm(prefix, prof, defaults) {
   const statusEl = h("div", { id: `${prefix}-status`, className: "muted", style: "margin-top:8px" });
 
   const form = h("form", { id: `${prefix}-form`, className: "form-grid" },
-    h("div", { className: "field" }, h("label", {}, "Your Name"), h("input", { className: "input", name: "userName", value: p.userName || "", placeholder: "e.g. Kellen", required: true })),
+    h("div", { className: "field" }, h("label", {}, "Your Name"), h("input", { className: "input", name: "userName", value: p.userName || "", placeholder: "e.g. Hemant" })),
     h("div", { className: "field" }, h("label", {}, "Connected Email / Account"), h("input", { className: "input", name: "email", type: "email", value: p.email || "", placeholder: "you@example.com" })),
     h("div", { className: "field" }, h("label", {}, "Morning Report Delivery Method"), methodSel),
     h("div", { className: "field" }, h("label", {}, "Auto-send Morning Report on Completion"), autoSel),
-    h("div", { className: "field full" }, h("label", {}, "Where should Morning Logs / Reports be saved on your PC?"), h("input", { className: "input mono", name: "morningLogDir", value: p.morningLogDir || defaults.defaultMorningDir || "", required: true })),
-    h("div", { className: "field full" }, h("label", {}, "Where should Night-Shift Run Logs be kept on your PC?"), h("input", { className: "input mono", name: "runLogsDir", value: p.runLogsDir || defaults.defaultRunLogsDir || "", required: true })),
+    h("div", { className: "field full" }, h("label", {}, "Local PC Folder for Morning Reports"), h("input", { className: "input mono", name: "morningLogDir", value: p.morningLogDir || defaults.defaultMorningDir || "" })),
+    h("div", { className: "field full" }, h("label", {}, "Local PC Folder for Night-Shift Run Logs"), h("input", { className: "input mono", name: "runLogsDir", value: p.runLogsDir || defaults.defaultRunLogsDir || "" })),
     smtpHostField,
     smtpAuthField,
     resendField,
     webhookField,
     h("div", { className: "field full", style: "flex-direction:row;justify-content:flex-end;gap:8px;margin-top:6px" },
-      prefix === "acct" ? h("button", {
+      h("button", {
         className: "btn",
         type: "button",
         onClick: () => {
@@ -108,8 +321,8 @@ function buildProfileForm(prefix, prof, defaults) {
               : `Delivery failed: ${out.error || "unknown error"}`;
           }).catch(() => { statusEl.textContent = "Delivery request failed."; });
         }
-      }, "Send Test Report") : null,
-      h("button", { className: "btn primary", type: "submit" }, prefix === "onboard" ? "Save & Open Dashboard" : "Save & Sync Local Paths")
+      }, "Send Test Report"),
+      h("button", { className: "btn primary", type: "submit" }, "Save & Sync Local Paths")
     )
   );
 
@@ -132,7 +345,6 @@ function buildProfileForm(prefix, prof, defaults) {
     }).then((r) => r.json()).then(async (out) => {
       if (out.saved) {
         statusEl.textContent = `Saved! Synced ${out.synced?.length ?? 0} file(s) to local PC folders.`;
-        $("onboard-modal").classList.add("hidden");
         await loadProfile();
         await loadOverview();
       } else {
@@ -148,15 +360,9 @@ async function loadProfile() {
   const res = await fetch("/api/profile");
   profileState = await res.json();
   const p = profileState.profile;
-  $("user-chip").textContent = p ? `${p.userName || "User"} (${p.email || p.deliveryMethod || "local"})` : "Setup required";
-
+  if ($("quick-email") && p?.email && !$("quick-email").value) $("quick-email").value = p.email;
   const acctCard = h("div", { className: "card" }, h("div", { className: "card-bd" }, ...buildProfileForm("acct", p, profileState)));
   $("account-form-host").replaceChildren(acctCard);
-
-  if (!profileState.onboarded) {
-    $("onboard-form-host").replaceChildren(...buildProfileForm("onboard", null, profileState));
-    $("onboard-modal").classList.remove("hidden");
-  }
 }
 
 /* ------------------------------------------------------- overview & report */
@@ -260,63 +466,56 @@ function renderLogs() {
 async function loadOverview() {
   const res = await fetch("/api/overview");
   overview = await res.json();
+  renderLiveConsole();
   renderReport();
   renderLogs();
 }
 
-/* --------------------------------------------------------- hackathon audit */
-async function loadHackathon() {
-  const res = await fetch("/api/hackathon");
-  const data = await res.json();
-  const checks = data.checks || [];
-  const missingReq = checks.filter((c) => c.required && !c.ok).length;
-  const hb = $("hack-badge");
-  hb.textContent = String(missingReq);
-  hb.classList.toggle("hidden", missingReq === 0);
-
-  const autoCard = h("div", { className: "card" },
-    h("div", { className: "card-hd" },
-      h("span", {}, "Automated Repository & Runtime Checks"),
-      h("span", { className: `pill ${missingReq === 0 ? "ok" : "warn"}` }, `${checks.filter((c) => c.ok).length} / ${checks.length} passing`)
-    ),
-    h("div", { className: "card-bd" }, ...checks.map((c) =>
-      h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)" },
-        h("div", {}, h("strong", {}, c.label), h("div", { className: "muted" }, c.note)),
-        h("span", { className: `pill ${c.ok ? "ok" : c.required ? "bad" : "warn"}` }, c.ok ? "PASS" : c.required ? "MISSING" : "OPTIONAL")
-      )
-    ))
-  );
-
-  const manualCard = h("div", { className: "card" },
-    h("div", { className: "card-hd" }, h("span", {}, "Manual Submission Items (wemakedevs.org/hackathons/nightshift)"), h("span", { className: "pill blue" }, "Deadline: 23 Dec 2026")),
-    h("div", { className: "card-bd" },
-      h("div", {}, "1. Public GitHub Repository — Fork/repo created & committed inside Dec 17–23, 2026."),
-      h("div", {}, "2. SonarQube Project Link — Quality Gate passing on default branch."),
-      h("div", {}, "3. 6-Hour Run Log — Run unattended overnight and verify with node crew/scripts/verify-run.mjs."),
-      h("div", {}, "4. Demo Video (<= 3 min) — Show Tirion + SonarQube, Omega agents, pull-the-plug resume, and a refusal."),
-      h("div", {}, "5. Feedback Form + Social Posts — Post on X & LinkedIn (Keychron prize) and star Omega on GitHub.")
-    )
-  );
-
-  $("hackathon-list").replaceChildren(autoCard, manualCard);
-}
-
 /* ----------------------------------------------------------------- actions */
-async function sendReportNow() {
+async function sendReportNow(overrideEmail = "") {
+  const email = (overrideEmail || $("quick-email")?.value || "").trim();
   const b = $("delivery-banner");
   b.className = "banner";
-  b.textContent = "Sending morning report to connected account...";
+  b.textContent = email ? `Sending morning report to ${email}...` : "Sending morning report to connected account...";
   b.classList.remove("hidden");
-  const res = await fetch("/api/report/send", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+  const res = await fetch("/api/report/send", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(email ? { email } : {})
+  });
   const out = await res.json();
   b.className = `banner ${out.ok ? "ok" : "bad"}`;
-  b.textContent = out.ok
-    ? `Morning report delivered via ${out.method}${out.to ? ` to ${out.to}` : ""}! Local synced: ${(out.synced || []).length} file(s).`
-    : `Delivery failed: ${out.error || "check Account & Paths settings"}`;
+  if (out.ok) {
+    b.textContent = `Morning report delivered via ${out.method}${out.to ? ` to ${out.to}` : ""}! Local synced: ${(out.synced || []).length} file(s).`;
+  } else if (out.mailtoUrl) {
+    b.replaceChildren(
+      document.createTextNode(`${out.error || "No SMTP/Resend key set."} `),
+      h("a", { href: out.mailtoUrl, className: "btn primary", style: "margin-left:8px;padding:3px 10px;font-size:12px" }, "Open in Mail App")
+    );
+  } else {
+    b.textContent = `Delivery failed: ${out.error || "check Email & Paths settings"}`;
+  }
 }
 
-$("send-now-btn").addEventListener("click", () => { void sendReportNow().catch(() => {}); });
+function startTimedRun() {
+  const hrs = (selectedMinutes / 60).toFixed(4);
+  $("live-status-chip").textContent = `Starting ${$("dur-summary").textContent}...`;
+  void fetch("/api/crew/start", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ once: false, hours: hrs })
+  }).then(() => loadOverview()).catch(() => {});
+}
+
+$("run-once-btn").addEventListener("click", () => {
+  $("live-status-chip").textContent = "Starting 1 round...";
+  void fetch("/api/crew/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ once: true }) })
+    .then(() => loadOverview()).catch(() => {});
+});
+$("run-6h-btn").addEventListener("click", startTimedRun);
+$("dur-start-btn").addEventListener("click", startTimedRun);
 $("send-report-btn").addEventListener("click", () => { void sendReportNow().catch(() => {}); });
+$("quick-send-btn")?.addEventListener("click", () => { void sendReportNow($("quick-email")?.value || "").catch(() => {}); });
 $("regen-btn").addEventListener("click", () => {
   void fetch("/api/report/generate", { method: "POST" }).then(() => loadOverview()).catch(() => {});
 });
@@ -337,8 +536,36 @@ $("hide-ckpt").addEventListener("change", renderLogs);
 $("log-search").addEventListener("input", renderLogs);
 $("refresh-log-btn").addEventListener("click", () => { void loadOverview().catch(() => {}); });
 
+syncDuration(360);
+
+function fmtHms(totalSec) {
+  const s = Math.max(0, Math.floor(totalSec));
+  const h = String(Math.floor(s / 3600)).padStart(2, "0");
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+  const sec = String(s % 60).padStart(2, "0");
+  return `${h}:${m}:${sec}`;
+}
+
+function updateCountdown() {
+  const el = $("live-countdown");
+  if (!el) return;
+  const untilIso = overview?.state?.until;
+  if (untilIso) {
+    const remMs = Date.parse(untilIso) - Date.now();
+    if (Number.isFinite(remMs)) {
+      el.textContent = remMs > 0 ? `Remaining: ${fmtHms(remMs / 1000)}` : "Window Complete (00:00:00)";
+      el.className = `pill mono ${remMs > 0 ? "accent" : "ok"}`;
+      return;
+    }
+  }
+  el.textContent = `Selected: ${fmtHms(selectedMinutes * 60)}`;
+  el.className = "pill mono blue";
+}
+
+setInterval(updateCountdown, 1000);
+updateCountdown();
+
 void loadProfile().then(() => {
   void loadOverview().catch(() => {});
-  void loadHackathon().catch(() => {});
 }).catch(() => {});
-setInterval(() => { void loadOverview().catch(() => {}); }, 5000);
+setInterval(() => { void loadOverview().catch(() => {}); }, 1500);

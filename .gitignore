@@ -20,3 +20,4 @@ ui-rs/target/
 .sonar/
 
 **/ui-rs/target/
+**/crew.lock
