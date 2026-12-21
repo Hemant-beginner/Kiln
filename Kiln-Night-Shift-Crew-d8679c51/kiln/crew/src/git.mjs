@@ -33,7 +33,10 @@ export async function stageFiles(files) {
     throw new Error(`refusing to stage files under runs/: ${blocked.join(", ")}`);
   }
   if (files.length === 0) return;
-  await git(["add", "--", ...files]);
+  // git diff --numstat returns paths relative to the repository top-level,
+  // which may be above cfg.repoDir when crew/ is nested in a subfolder.
+  const topLevel = (await git(["rev-parse", "--show-toplevel"])).stdout || cfg.repoDir;
+  await git(["add", "--", ...files], { cwd: topLevel });
 }
 
 export async function commitStaged(message) {

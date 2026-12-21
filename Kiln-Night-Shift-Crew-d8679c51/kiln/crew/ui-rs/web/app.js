@@ -149,7 +149,7 @@ function computeAgentStates(entries) {
   let fixerState = fixerPct === 100 ? (evSet.has("fixer.refuse") ? "error" : "done") : fixerPct > 0 ? "working" : scoutState === "done" ? "waiting" : "idle";
   let gateState = gateSkipped ? "idle" : gatePct === 100 ? (evSet.has("gate.revert") ? "error" : "done") : gatePct > 0 ? "working" : fixerState === "done" ? "waiting" : "idle";
 
-  if (ev === "round.failed") {
+  if (evSet.has("round.failed") || ev === "round.failed") {
     if (gatePct > 0) gateState = "error";
     else if (fixerPct > 0) fixerState = "error";
     else scoutState = "error";
