@@ -346,7 +346,7 @@ case "$ONLY" in
 esac
 
 echo
-if [ "$FAIL" -eq 0 ]; then
+if [[ "$FAIL" -eq 0 ]]; then
   echo "PASS: $PASS checks passed, nothing failed"
   exit 0
 fi
