@@ -136,7 +136,7 @@ start_sonar() {
 }
 
 stop_sonar() {
-  if [ -n "${SONAR_PID:-}" ]; then kill "$SONAR_PID" 2>/dev/null; wait "$SONAR_PID" 2>/dev/null; SONAR_PID=""; fi
+  if [[ -n "${SONAR_PID:-}" ]]; then kill "$SONAR_PID" 2>/dev/null; wait "$SONAR_PID" 2>/dev/null; SONAR_PID=""; fi
 }
 
 cleanup() {
