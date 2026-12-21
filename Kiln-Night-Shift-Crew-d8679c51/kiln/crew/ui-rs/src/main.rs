@@ -62,7 +62,7 @@ fn parse_args() -> Config {
         i += 1;
     }
 
-    let crew_abs = fs::canonicalize(&crew_dir).unwrap_or(crew_dir);
+    let crew_abs = clean_win_path(&fs::canonicalize(&crew_dir).unwrap_or(crew_dir));
     let repo_root = crew_abs.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| crew_abs.clone());
     Config {
         host,
@@ -88,6 +88,15 @@ fn json_escape(s: &str) -> String {
         }
     }
     out
+}
+
+fn clean_win_path(p: &Path) -> PathBuf {
+    let s = p.to_string_lossy();
+    if let Some(stripped) = s.strip_prefix(r"\\?\") {
+        PathBuf::from(stripped)
+    } else {
+        p.to_path_buf()
+    }
 }
 
 fn read_to_string_opt(path: &Path) -> String {
@@ -447,8 +456,12 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
             let exists = p_path.exists();
             let raw = read_to_string_opt(&p_path);
             let profile_json = if raw.trim().is_empty() { "null" } else { raw.trim() };
-            let default_morning = cfg.crew_dir.join("runs").join("morning-reports");
-            let default_logs = cfg.crew_dir.join("runs");
+            let home_docs = env::var("USERPROFILE")
+                .or_else(|_| env::var("HOME"))
+                .map(|h| PathBuf::from(h).join("Documents"))
+                .unwrap_or_else(|_| cfg.crew_dir.join("runs"));
+            let default_morning = home_docs.join("Kiln-Reports");
+            let default_logs = home_docs.join("Kiln-Logs");
             let payload = format!(
                 "{{\"onboarded\":{},\"profile\":{},\"defaultMorningDir\":\"{}\",\"defaultRunLogsDir\":\"{}\"}}",
                 exists,
