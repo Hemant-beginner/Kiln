@@ -127,11 +127,23 @@ function computeAgentStates(entries) {
   if (evSet.has("scout.order") || evSet.has("order")) scoutPct = 100;
 
   let fixerPct = 0;
-  if (evSet.has("fixer.tirion.start")) fixerPct = 25;
+  if (evSet.has("fixer.tirion.start") || evSet.has("fixer.skipped")) fixerPct = 25;
   if (evSet.has("fixer.tirion.end")) fixerPct = 55;
   if (evSet.has("fixer.review")) fixerPct = 75;
   if (evSet.has("fixer.checks")) fixerPct = 90;
   if (evSet.has("fixer.commit") || evSet.has("fixer.refuse")) fixerPct = 100;
+
+  // A resumed round skips steps already saved in the checkpoint.
+  const resumeEv = roundEvents.find((e) => e.event === "resume.detected");
+  const resumeArgs = resumeEv?.args || "";
+  if (resumeEv) {
+    if (/completed=[^ ]*(scout|order)|next=(fixer|fixstate|gatekeeper|enforce|close)/.test(resumeArgs)) {
+      scoutPct = 100;
+    }
+    if (/completed=[^ ]*fixer|next=(gatekeeper|enforce|close)/.test(resumeArgs)) {
+      fixerPct = Math.max(fixerPct, 100);
+    }
+  }
 
   // A refused edit never reaches the Gatekeeper, so no gate.* event is logged;
   // round.close / round.end must not turn that skipped gate into done (100%).
@@ -161,7 +173,7 @@ function computeAgentStates(entries) {
     totalPct,
     activeEvent: ev || "idle",
     agents: [
-      { name: "Scout", role: "SonarQube triage & work order", state: scoutState, pct: scoutPct, last: lastFor("scout.") },
+      { name: "Scout", role: "SonarQube triage & work order", state: scoutState, pct: scoutPct, last: lastFor("scout."), note: (!lastFor("scout.") && resumeEv && scoutPct === 100) ? `Resumed (${resumeArgs})` : "" },
       { name: "Fixer", role: "Tirion edit -> diff gate -> checks -> commit", state: fixerState, pct: fixerPct, last: lastFor("fixer.") },
       { name: "Gatekeeper", role: "SonarCloud quality gate -> keep / revert", state: gateState, pct: gatePct, last: lastFor("gate."), note: gateSkipped ? "Skipped (change refused)" : "" }
     ]
