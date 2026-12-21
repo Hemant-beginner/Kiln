@@ -39,7 +39,7 @@ say()  { echo; echo "== $*"; }
 for tool in node git npm; do
   command -v "$tool" >/dev/null 2>&1 || { echo "missing $tool"; exit 2; }
 done
-[ -d "$ROOT/crew/node_modules" ] || { echo "run npm install --prefix crew first"; exit 2; }
+[[ -d "$ROOT/crew/node_modules" ]] || { echo "run npm install --prefix crew first"; exit 2; }
 
 # ---------------------------------------------------------------- the fake repo
 build_repo() {
