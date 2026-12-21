@@ -30,8 +30,8 @@ function launchRustDashboard() {
     if (process.env.KILN_NO_OPEN !== "1") {
       const url = `http://127.0.0.1:${port}`;
       const opener = process.platform === "win32"
-        ? spawn("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore", windowsHide: true })
-        : spawn(process.platform === "darwin" ? "open" : "xdg-open", [url], { detached: true, stdio: "ignore" });
+        ? spawn("C:\\Windows\\System32\\cmd.exe", ["/c", "start", "", url], { detached: true, stdio: "ignore", windowsHide: true })
+        : spawn(process.platform === "darwin" ? "/usr/bin/open" : "/usr/bin/xdg-open", [url], { detached: true, stdio: "ignore" });
       opener.unref();
     }
   } catch (err) {
