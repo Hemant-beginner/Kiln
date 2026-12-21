@@ -99,9 +99,24 @@ export function buildReport() {
   if (security) {
     needs.push(
       security.count === 1
-        ? "🔴 **Security finding** — 1 security finding was refused and is still open. It needs a person, not an agent."
-        : `🔴 **Security findings** — ${security.count} security findings were refused and are still open. They need a person, not an agent.`
+        ? "🔴 **Security finding (human required)** — 1 security finding was refused (`P01`) and is still open. It needs a person, not an agent."
+        : `🔴 **Security findings (human required)** — ${security.count} security findings were refused (\`P01\`) and are still open. They need a person, not an agent.`
     );
+  }
+  for (const [key, issue] of reverted) {
+    needs.push(`🔴 **Reverted by gate** — \`${key}\` in \`${issue.file ?? ""}\` was reverted (${String(issue.reason ?? "gate did not hold").slice(0, 90)}); needs human intervention.`);
+  }
+  for (const [key, issue] of refusedChanges) {
+    needs.push(`🟠 **Change refused (${issue.code ?? "D01"})** — \`${key}\` in \`${issue.file ?? ""}\`: ${String(issue.reason ?? "diff gate refused").slice(0, 90)}; needs human review.`);
+  }
+  for (const code of ["P03", "P06"]) {
+    const grp = groups.find((g) => g.code === code);
+    if (grp) {
+      needs.push(`🟡 **Human judgement (${code})** — ${grp.count} issue(s) refused (${CODES[code] ?? code}).`);
+    }
+  }
+  if (failures.length > 0) {
+    needs.push(`🔴 **Round failure** — ${failures.length} round(s) failed and need inspection.`);
   }
   if (kept.length + keptUnverified.length > 0) {
     const count = kept.length + keptUnverified.length;

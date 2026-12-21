@@ -51,11 +51,11 @@ try {
     'process.stdout.write("RESULT:" + JSON.stringify(result));',
     "",
   ].join("\n"));
-  const quoted = 'node .fix-checks/echo/arg.mjs "hello world"';
+  const quoted = 'node echo/arg.mjs "hello world"';
   const child = spawnSync(process.execPath, [path.join(work, "run-checks.mjs")], {
     cwd: crew,
     encoding: "utf8",
-    env: { ...process.env, REPO_DIR: crew, CHECK_CMDS: quoted, TARGET_DIR: "." },
+    env: { ...process.env, REPO_DIR: work, CHECK_CMDS: quoted, TARGET_DIR: "." },
   });
   const marker = "RESULT:";
   let checks = {};

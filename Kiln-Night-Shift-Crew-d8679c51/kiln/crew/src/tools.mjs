@@ -273,6 +273,9 @@ export const reviewDiff = tool({
       log("fixer.refuse", { issue: order.issueKey, code: verdict.code, files: stats.files.length, added: stats.added, reason: String(verdict.reason).slice(0, 160) });
       return { ok: false, code: verdict.code, reason: verdict.reason };
     }
+    const state = loadState();
+    updateIssue(state, order.issueKey, { reviewPassed: true });
+    saveState(state);
     log("fixer.review", { issue: order.issueKey, files: stats.files.length, added: stats.added, removed: stats.removed });
     return { ok: true, files: stats.files, added: stats.added, removed: stats.removed };
   }
@@ -296,6 +299,12 @@ export const runChecks = tool({
       }
     }
     const allOk = Object.values(results).every((result) => result.ok);
+    const order = existsSync(orderFile()) ? readOrder() : null;
+    if (order?.issueKey) {
+      const state = loadState();
+      updateIssue(state, order.issueKey, { checksPassed: allOk });
+      saveState(state);
+    }
     log("fixer.checks", { checks: Object.entries(results).map(([name, result]) => `${name}:${result.ok}`).join(","), all: allOk });
     return results;
   }
@@ -366,6 +375,18 @@ export const loadFix = tool({
     const status = order ? issueStatus(state, order.issueKey) : null;
     if (status === "refused_change") {
       return { outcome: "refused", issueKey: order.issueKey, reason: state.issues[order.issueKey]?.reason ?? "the change was refused" };
+    }
+    // If review_diff and run_checks both passed but the LLM stopped before calling
+    // commit_fix, finish the commit deterministically so verified work is not lost.
+    const currentIssue = order ? state.issues[order.issueKey] : null;
+    if (order && currentIssue?.reviewPassed && currentIssue?.checksPassed) {
+      log("fixer.commit.auto", { issue: order.issueKey, reason: "review and checks passed; committing in fixstate" });
+      const auto = await commitFix.execute({ message: `fix(${order.file ?? "repo"}): ${String(order.why ?? "clear SonarQube issue").slice(0, 72)}` });
+      if (auto?.committed) {
+        const refreshed = loadState();
+        const fix = existsSync(fixFile()) ? JSON.parse(readFileSync(fixFile(), "utf8")) : null;
+        return { outcome: "committed", issueKey: order.issueKey, commit: refreshed.pendingGate?.sha ?? auto.sha, files: await changedFiles(), fix };
+      }
     }
     throw new Error("no commit and no refusal this round: the Fixer did not finish");
   }
