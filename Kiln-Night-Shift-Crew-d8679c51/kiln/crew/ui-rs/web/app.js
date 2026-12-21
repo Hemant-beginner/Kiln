@@ -555,6 +555,26 @@ function renderHistory() {
   }
 }
 
+function checkCompletionPopup() {
+  const entries = overview?.entries || [];
+  const doneEv = [...entries].reverse().find((e) => e.event === "run.ended" || e.event === "run.paused");
+  if (!doneEv || !doneEv.at) return;
+  let lastSeen = "";
+  try { lastSeen = localStorage.getItem("kiln.lastSeenCompleteAt") || ""; } catch {}
+  if (lastSeen === doneEv.at) return;
+  try { localStorage.setItem("kiln.lastSeenCompleteAt", doneEv.at); } catch {}
+
+  const rd = overview?.reportData || {};
+  const gate = rd.gate?.after || overview?.state?.gate?.last || "—";
+  const folder = overview?.profile?.morningLogDir || "runs/";
+  $("complete-modal-msg").textContent = "The process is complete. Your Morning Report has been generated and saved.";
+  $("complete-modal-summary").textContent = `Fixed: ${rd.fixed ?? 0} · Reverted: ${rd.reverted ?? 0} · Refused: ${rd.refusals_total ?? 0} · Gate: ${gate}`;
+  $("complete-modal-path").textContent = `Morning log folder: ${folder}`;
+  $("run-complete-modal").classList.remove("hidden");
+  // Automatically open the morning log folder so the user can read the log directly.
+  void fetch("/api/folder/open", { method: "POST" }).catch(() => {});
+}
+
 async function loadOverview() {
   const res = await fetch("/api/overview");
   overview = await res.json();
@@ -562,6 +582,7 @@ async function loadOverview() {
   renderReport();
   renderHistory();
   renderLogs();
+  checkCompletionPopup();
 }
 
 async function clearAndArchiveRun() {
@@ -658,6 +679,14 @@ $("refresh-log-btn").addEventListener("click", () => { void loadOverview().catch
 $("clear-run-btn")?.addEventListener("click", () => { void clearAndArchiveRun().catch(() => {}); });
 $("logs-clear-btn")?.addEventListener("click", () => { void clearAndArchiveRun().catch(() => {}); });
 $("history-clear-btn")?.addEventListener("click", () => { void clearAndArchiveRun().catch(() => {}); });
+$("close-complete-modal-btn")?.addEventListener("click", () => $("run-complete-modal").classList.add("hidden"));
+$("view-morning-report-btn")?.addEventListener("click", () => {
+  $("run-complete-modal").classList.add("hidden");
+  $("nav").querySelector('[data-tab="report"]')?.click();
+});
+$("open-morning-folder-btn")?.addEventListener("click", () => {
+  void fetch("/api/folder/open", { method: "POST" }).catch(() => {});
+});
 
 syncDuration(selectedMinutes);
 

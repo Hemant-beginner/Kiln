@@ -728,6 +728,38 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
                 }
             }
         }
+        ("POST", "/api/folder/open") => {
+            let profile_raw = read_to_string_opt(&profile_path(&cfg));
+            let target = extract_json_str(&profile_raw, "morningLogDir")
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from)
+                .unwrap_or_else(|| cfg.crew_dir.join("runs"));
+            let _ = fs::create_dir_all(&target);
+            let mut opener = if cfg!(target_os = "windows") {
+                let mut c = Command::new("C:\\Windows\\explorer.exe");
+                c.arg(&target);
+                c
+            } else if cfg!(target_os = "macos") {
+                let mut c = Command::new("/usr/bin/open");
+                c.arg(&target);
+                c
+            } else {
+                let mut c = Command::new("/usr/bin/xdg-open");
+                c.arg(&target);
+                c
+            };
+            match opener.spawn() {
+                Ok(_) => {
+                    let resp = format!("{{\"opened\":true,\"path\":\"{}\"}}", json_escape(&target.to_string_lossy()));
+                    send_response(&mut stream, "200 OK", "application/json; charset=utf-8", resp.as_bytes());
+                }
+                Err(e) => {
+                    let resp = format!("{{\"opened\":false,\"error\":\"{}\"}}", json_escape(&e.to_string()));
+                    send_response(&mut stream, "500 Internal Server Error", "application/json; charset=utf-8", resp.as_bytes());
+                }
+            }
+        }
         ("POST", "/api/runs/clear") => {
             match archive_and_clear_run(&cfg) {
                 Ok(archived_id) => {

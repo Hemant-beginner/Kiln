@@ -237,6 +237,30 @@
   </div>
 </div>
 
+<!-- RUN COMPLETE MODAL (auto-opens when a run/round finishes) -->
+<div class="modal-backdrop hidden" id="run-complete-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <img src="/assets/kiln-logo.svg" alt="Kiln" class="logo-sm">
+      <div>
+        <h2>Process Complete</h2>
+        <p class="muted" id="complete-modal-msg">The round is done and your Morning Report is ready.</p>
+      </div>
+    </div>
+    <div class="card" style="margin:12px 0">
+      <div class="card-bd">
+        <div class="mono" id="complete-modal-summary"></div>
+        <div class="muted mono" id="complete-modal-path" style="font-size:12px;word-break:break-all"></div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="close-complete-modal-btn" type="button">Close</button>
+      <button class="btn" id="view-morning-report-btn" type="button">View Morning Report</button>
+      <button class="btn primary" id="open-morning-folder-btn" type="button">Open Morning Log Folder</button>
+    </div>
+  </div>
+</div>
+
 <script src="/app.js"></script>
 </body>
 </html>
