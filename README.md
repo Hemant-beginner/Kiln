@@ -4,7 +4,7 @@ An overnight crew of three agents that hardens a repository while you sleep: it 
 
 Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) (WeMakeDevs, 17-23 December 2026). Team Creator's Den.
 
-**The crew lives in [`Kiln-Night-Shift-Crew-d8679c51/kiln/`](Kiln-Night-Shift-Crew-d8679c51/kiln). Start with [its README](Kiln-Night-Shift-Crew-d8679c51/kiln/README.md)** - that page has the policy table, the run instructions and the evidence list.
+**The crew lives in [`crew/`](crew). Start with [its README](crew/README.md)** - that page has the policy table, the run instructions and the evidence list.
 
 ## What it does
 

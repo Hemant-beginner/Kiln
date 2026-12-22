@@ -1,4 +1,4 @@
-# Night Shift: a crew that fixes SonarQube issues overnight
+﻿# Night Shift: a crew that fixes SonarQube issues overnight
 
 Built for the WeMakeDevs Night Shift hackathon as `Hemant-beginner/Kiln`, forked at `d9dabd4e48579e6f8122c7eb53eddd29085ec98d` (the upstream commit in `.fork-point`). Everything in `crew/`, and every fix commit, was written during Night Shift, 17 to 23 December 2026.
 
