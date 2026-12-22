@@ -28,10 +28,10 @@ A restart is part of the test: kill the process mid-round, start it again, and t
 
 ```bash
 npm i -g @future-agi/omega-core
-npm install --prefix Kiln-Night-Shift-Crew-d8679c51/kiln/crew
-cp Kiln-Night-Shift-Crew-d8679c51/kiln/crew/.env.example Kiln-Night-Shift-Crew-d8679c51/kiln/crew/.env   # token, project key, model route
-set -a; . ./Kiln-Night-Shift-Crew-d8679c51/kiln/crew/.env; set +a
-node Kiln-Night-Shift-Crew-d8679c51/kiln/crew/src/main.mjs
+npm install --prefix crew
+cp crew/.env.example crew/.env   # token, project key, model route
+set -a; . ./crew/.env; set +a
+node crew/src/main.mjs
 ```
 
 Before the night, `cd crew && node scripts/preflight.mjs` checks the tokens, the check commands, the licence and the dashboard. The crew can also be exercised end to end with no SonarQube project, no Tirion session and no model account: `./crew/scripts/self-test.sh` builds a throwaway repository, runs the real crew code against stand-ins and checks what happened.
