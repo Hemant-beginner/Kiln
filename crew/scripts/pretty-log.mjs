@@ -35,7 +35,7 @@ const showReport = args.includes("--report");
 const logFile = resolve(argVal("--file") ?? paths.log);
 
 function classifyLine(line) {
-  const m = line.match(/^(\S+)\s+([a-z0-9_.]+)\s*(?!\s)(.*)$/i);
+  const m = line.match(/^(\S+)\s+([a-z0-9_.]+)\s*(.*)$/i);
   if (!m) return { at: "", event: line, args: "", level: "info", color: C.dim, tag: "RAW " };
   const [, at, event, rest] = m;
   if (event === "round.failed" || event === "gate.revert" || event.endsWith("spawn_failed") || event.endsWith("push.failed")) {
