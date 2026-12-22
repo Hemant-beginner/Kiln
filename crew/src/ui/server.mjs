@@ -235,8 +235,31 @@ function tokensFromLog(lines) {
   let tokensIn = 0;
   let tokensOut = 0;
   let turns = 0;
+  const marker = "fixer.tirion.end ";
+  const digitsFrom = (line, start) => {
+    let end = start;
+    while (end < line.length && line.charCodeAt(end) >= 48 && line.charCodeAt(end) <= 57) end += 1;
+    return end;
+  };
   for (const line of lines) {
-    const match = line.match(/fixer\.tirion\.end .*tokensIn=(\d+) tokensOut=(\d+)/);
+    // Same match as /fixer\.tirion\.end .*tokensIn=(\d+) tokensOut=(\d+)/: . does not
+    // cross a newline, the greedy .* picks the last tokensIn= pair, and each (\d+)
+    // takes its whole digit run.
+    let match = null;
+    for (const text of line.split("\n")) {
+    const from = text.indexOf(marker);
+    if (from < 0) continue;
+    for (let at = text.lastIndexOf("tokensIn="); at >= from + marker.length && !match; at = text.lastIndexOf("tokensIn=", at - 1)) {
+      const inStart = at + "tokensIn=".length;
+      const inEnd = digitsFrom(text, inStart);
+      const outStart = inEnd + " tokensOut=".length;
+      if (inEnd === inStart || !text.startsWith(" tokensOut=", inEnd)) continue;
+      const outEnd = digitsFrom(text, outStart);
+      if (outEnd === outStart) continue;
+      match = [text.slice(at, outEnd), text.slice(inStart, inEnd), text.slice(outStart, outEnd)];
+    }
+    if (match) break;
+    }
     if (!match) continue;
     tokensIn += Number(match[1]);
     tokensOut += Number(match[2]);
