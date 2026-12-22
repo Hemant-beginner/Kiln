@@ -211,7 +211,7 @@ scenario_round() {
   [ "$(count_refusals P01)" -ge 1 ] && pass "the security finding was refused and recorded" || fail "no P01 refusal recorded"
   [ "$(count_refusals P02)" -ge 1 ] && pass "the behaviour-changing rule was refused" || fail "no P02 refusal recorded"
   [ "$(count_refusals P06)" -ge 1 ] && pass "the blocker bug was refused" || fail "no P06 refusal recorded"
-  [ "$(count_refusals P04)" -ge 1 ] && pass "the test-file issue was refused" || fail "no P04 refusal recorded"
+  [[ "$(count_refusals P04)" -ge 1 ]] && pass "the test-file issue was refused" || fail "no P04 refusal recorded"
   [[ "$(count_refusals P05)" -ge 1 ]] && pass "the over-budget issue was refused" || fail "no P05 refusal recorded"
   grep -q "## What it refused" "$REPO/runs/morning-report.md" && pass "the morning report has a refusals section" || fail "the morning report has no refusals section"
   grep -q "1 fix kept" "$REPO/runs/morning-report.md" && pass "the report says one fix was kept" || fail "the report does not say one fix was kept"
