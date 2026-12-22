@@ -18,7 +18,7 @@ The policy is code, in `crew/src/policy.mjs`. Refusals are counted, not hidden: 
 
 | Code | Refuses | Why |
 |---|---|---|
-| P01 | security findings | a machine must not clear a security finding unattended |
+| P01 | security findings | security guidelines require human consent; a machine must not modify security findings without human interference |
 | P02 | fixes that change behaviour or the public surface | a refactor at 3 AM is a risk, not a fix |
 | P03 | issues that need a person's judgement | a licence header, a deprecated API, a TODO someone chose |
 | P04 | test files, generated code, lockfiles | changing a test to satisfy a checker hides the problem |
@@ -37,7 +37,13 @@ set -a; . ./crew/.env; set +a
 node crew/src/main.mjs
 ```
 
-The crew console is optional: `cd crew && npm run ui` serves http://127.0.0.1:7787, or launch the **Rust Control Dashboard** (`crew/ui-rs/target/release/kiln-dashboard.exe --port 7878`) for first-signup onboarding, local PC log path configuration, color-coded Log & Flaw Diagnostics, Morning Report email/account delivery, and live Hackathon Readiness checks. See `crew/UI.md` and `crew/ui-rs/README.md`.
+The crew console is optional: `cd crew && npm run ui` serves `http://127.0.0.1:7787`, or launch the **Rust Control Dashboard** (`crew/ui-rs/target/release/kiln-dashboard.exe --port 7878` — also auto-launched by `node src/main.mjs`) for:
+- **Live Visual Console**: 3-agent progress bars (`Scout`, `Fixer`, `Gatekeeper`), Active Work Order, Live Git Diff, Run Duration slider (`1m`–`12h`) with live countdown, and color-coded terminal stream.
+- **Morning Report & Zero-Setup Delivery**: Color-coded digest, **Clear** button that archives runs into **History**, 10-second **Process Complete** pop-up that opens your Morning Log folder directly, and passwordless `ntfy.sh` / Discord / Slack / local folder delivery.
+- **Log & Flaws**: Filterable color-coded event stream (`FAIL`, `RFUS`, `OPEN`, `WARN`, `DUP!`, `OK`, `STEP`).
+- **Pre-run Details & Privacy**: Prompts for delivery/log paths with a **Remember me** option; API responses redact saved secrets (`smtpPass`, `resendApiKey`) and enforce localhost `Origin` checks on `POST`.
+
+See `crew/UI.md` and `crew/ui-rs/README.md`.
 
 Before starting the 6-hour run, verify everything with:
 
@@ -83,10 +89,23 @@ For a quick loop first, `RUN_ONCE=1 node crew/src/main.mjs` runs a single round;
 SonarQube project: `https://sonarcloud.io/dashboard?id=Hemant-beginner_Kiln`
 Demo video: `[FILL IN: link]`
 
+## Pull-the-Plug Test (Crash Recovery)
+
+Stop the crew mid-round and restart it with no changes — Omega resumes from the last saved checkpoint (`runs/checkpoints/rXX.json`) without repeating finished steps:
+
+- **Automated harness drill:** `./crew/scripts/pluck-test.sh` (from repo root)
+- **Live test on Windows PowerShell / Terminal:**
+  1. Start `node src/main.mjs` (or launch via the Rust dashboard).
+  2. Wait until `runs/night-shift.log` shows `round.checkpoint superstep=2 next=fixer` (or `fixer.tirion.start`).
+  3. Force-kill the Node process mid-round (`Ctrl+C`, or `Stop-Process -Id <PID> -Force` / `kill -9 <PID>`).
+  4. Start `node src/main.mjs` again with no changes.
+  5. Verify `runs/night-shift.log` logs `run.resumed` and `resume.detected round=r01 superstep=2 completed=input,scout,order next=fixer`, continuing directly at `fixer` without re-running `scout`.
+
 ## Design notes
 
 - **The new code baseline.** The gate judges new code. The baseline is set at the first analysis, so the gate is about what this crew changes, not the repository's whole history.
-- **Idempotent tools.** A resumed round re-runs the step it was in. `run_fixer` checks `git log` for the issue key first, and `commit_fix` reuses an existing commit, so finished work is never repeated.
+- **Idempotent tools & revert awareness.** A resumed round re-runs the step it was in. `run_fixer` checks `git log` via `logMentions()` (ignoring reverted commits so previously reverted issues can be re-attempted) and `commit_fix` reuses an existing commit, so finished work is never repeated.
+- **Average round-time guard.** After the first completed round, `main.mjs` tracks average round duration (`avgRoundMs`) and skips starting a new round (`run.skipped_insufficient_time`) when remaining window time is insufficient, finishing active rounds cleanly instead of cutting off mid-edit.
 - **The gate drill.** `node crew/scripts/gate-drill.mjs` commits a change that must fail the gate, watches it fail, reverts, and watches the gate come back. The revert is tested, not promised.
 - **No Vortex.** Vortex is a paid add-on and not available on the SonarQube Free plan, so this project does not use it and does not claim it. Tirion writes the fix, the analysis runs on push, and the crew reads the gate over the API. The `TIRION_VORTEX_*` variables stay in `.env.example` for anyone on a paid plan.
 - **Automatic Analysis** is on, so there is no coverage data and the coverage condition is inert. No coverage is claimed.
