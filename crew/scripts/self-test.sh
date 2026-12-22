@@ -141,7 +141,7 @@ stop_sonar() {
 
 cleanup() {
   stop_sonar
-  [ -n "${MODEL_PID:-}" ] && kill "$MODEL_PID" 2>/dev/null
+  [[ -n "${MODEL_PID:-}" ]] && kill "$MODEL_PID" 2>/dev/null
   echo
   echo "work folder: $WORK (delete it when you are done)"
 }
