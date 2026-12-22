@@ -101,7 +101,10 @@ fn clean_win_path(p: &Path) -> PathBuf {
 }
 
 fn read_to_string_opt(path: &Path) -> String {
-    fs::read_to_string(path).unwrap_or_default()
+    fs::read_to_string(path)
+        .unwrap_or_default()
+        .trim_start_matches('\u{FEFF}')
+        .to_string()
 }
 
 fn profile_path(cfg: &Config) -> PathBuf {

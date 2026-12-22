@@ -342,17 +342,30 @@ function buildProfileForm(prefix, prof, defaults) {
         : h("button", {
             className: "btn",
             type: "button",
-            onClick: () => {
-              statusEl.textContent = "Sending test report...";
-              void fetch("/api/report/send", {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({ test: true })
-              }).then((r) => r.json()).then((out) => {
+            onClick: async () => {
+              statusEl.textContent = "Saving & sending test report...";
+              try {
+                const fd = new FormData(form);
+                const body = Object.fromEntries(fd.entries());
+                body.autoSend = body.autoSend === "true";
+                body.rememberMe = Boolean(rememberChk.checked);
+                await fetch("/api/profile", {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify(body)
+                });
+                const r = await fetch("/api/report/send", {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ test: true })
+                });
+                const out = await r.json();
                 statusEl.textContent = out.ok
                   ? `Test delivered via ${out.method}${out.to ? ` to ${out.to}` : ""}!`
                   : `Delivery failed: ${out.error || "unknown error"}`;
-              }).catch(() => { statusEl.textContent = "Delivery request failed."; });
+              } catch {
+                statusEl.textContent = "Delivery request failed.";
+              }
             }
           }, "Send Test Report"),
       h("button", { className: "btn primary", type: "submit" }, prefix === "prerun" ? "Save & Start Run" : "Save & Sync Local Paths")
