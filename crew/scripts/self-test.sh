@@ -186,7 +186,7 @@ run_round() { # $1 label, $2... env assignments
 in_log() { grep -q -- "$2" "$REPO/runs/night-shift.log" 2>/dev/null && pass "$1" || fail "$1 (no '$2' in runs/night-shift.log)"; }
 not_in_log() { grep -q -- "$2" "$REPO/runs/night-shift.log" 2>/dev/null && fail "$1 (found '$2')" || pass "$1"; }
 in_file() { grep -q -- "$3" "$2" 2>/dev/null && pass "$1" || fail "$1 (no '$3' in ${2#$REPO/})"; }
-count_refusals() { if [ -f "$REPO/runs/refusals.jsonl" ]; then grep -c -- "\"code\":\"$1\"" "$REPO/runs/refusals.jsonl" || true; else echo 0; fi; }
+count_refusals() { if [[ -f "$REPO/runs/refusals.jsonl" ]]; then grep -c -- "\"code\":\"$1\"" "$REPO/runs/refusals.jsonl" || true; else echo 0; fi; }
 
 # --------------------------------------------------------------------- scenario 1
 scenario_round() {
