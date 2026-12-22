@@ -197,7 +197,7 @@ scenario_round() {
   in_log "triage ran and refused the unsafe issues" "scout.triage"
   in_log "a work order was written" "scout.order issue=AZ-7"
   in_log "Tirion was called headless" "fixer.tirion.start"
-  [ -s "$WORK/standin-used" ] && pass "the Tirion stand-in answered" || fail "the real Tirion was called instead of the stand-in"
+  [[ -s "$WORK/standin-used" ]] && pass "the Tirion stand-in answered" || fail "the real Tirion was called instead of the stand-in"
   in_log "the change passed review" "fixer.review"
   in_log "the checks passed" "fixer.checks checks=npm test:true all=true"
   in_log "the fix was committed" "fixer.commit issue=AZ-7"
