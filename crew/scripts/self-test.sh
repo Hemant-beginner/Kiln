@@ -179,7 +179,7 @@ run_round() { # $1 label, $2... env assignments
   local label="$1"; shift
   ( cd "$REPO" && env "$@" node crew/src/main.mjs > "$WORK/$label.out" 2>&1 )
   local code=$?
-  [ "$code" -eq 0 ] || { echo "  (the run exited $code; see $WORK/$label.out)"; tail -20 "$WORK/$label.out" | sed 's/^/    /'; }
+  [[ "$code" -eq 0 ]] || { echo "  (the run exited $code; see $WORK/$label.out)"; tail -20 "$WORK/$label.out" | sed 's/^/    /'; }
   return $code
 }
 
