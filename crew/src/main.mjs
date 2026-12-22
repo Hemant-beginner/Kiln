@@ -42,6 +42,7 @@ function launchRustDashboard() {
 requireEnv(["SONAR_PROJECT"]);
 mkdirSync(paths.orders, { recursive: true });
 mkdirSync(paths.checkpoints, { recursive: true });
+if (!existsSync(paths.refusals)) writeFileSync(paths.refusals, "");
 
 // Prevent two crew processes from writing to the same runs/ directory simultaneously.
 const lockFile = join(paths.runs, "crew.lock");
@@ -143,8 +144,9 @@ for (let index = firstIndex; index <= cfg.maxRounds; index += 1) {
         nextRound: roundIdOf(index),
         remainingMs: remainingBeforeStart,
         estimatedRoundMs: avgRoundMs,
-        reason: "insufficient remaining time to finish another round; stopping cleanly"
+        reason: "insufficient remaining time to finish another round; waiting until window end"
       });
+      await new Promise((resolve) => setTimeout(resolve, remainingBeforeStart));
       stopReason = "window";
       break;
     }
