@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const envFile = resolve(dirname(fileURLToPath(import.meta.url)), "../.env");
 if (existsSync(envFile)) {
   for (const line of readFileSync(envFile, "utf8").split(/\r?\n/)) {
-    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(?=\S|$)([^\n\r\u2028\u2029]*)(?:[\n\r\u2028\u2029]\s*)?$/);
     if (!match) continue;
     const [, key, raw] = match;
     if (process.env[key] === undefined) {
