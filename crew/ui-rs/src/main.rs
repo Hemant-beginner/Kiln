@@ -143,7 +143,54 @@ fn extract_json_str(json: &str, key: &str) -> Option<String> {
     None
 }
 
-const SECRET_KEYS: [&str; 2] = ["smtpPass", "resendApiKey"];
+const SECRET_KEYS: [&str; 4] = ["smtpPass", "resendApiKey", "sonarToken", "llmApiKey"];
+
+fn env_var_set(cfg: &Config, key: &str) -> bool {
+    if env::var(key).map(|v| !v.trim().is_empty()).unwrap_or(false) {
+        return true;
+    }
+    let env_raw = read_to_string_opt(&cfg.crew_dir.join(".env"));
+    let prefix = format!("{}=", key);
+    for line in env_raw.lines() {
+        let trimmed = line.trim();
+        if let Some(val) = trimmed.strip_prefix(&prefix) {
+            let clean = val.trim().trim_matches('"').trim_matches('\'');
+            if !clean.is_empty() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn upsert_env_key(cfg: &Config, key: &str, value: &str) {
+    let clean: String = value.chars().filter(|c| *c != '\r' && *c != '\n').collect();
+    let clean = clean.trim();
+    if clean.is_empty() {
+        return;
+    }
+    let env_path = cfg.crew_dir.join(".env");
+    let raw = read_to_string_opt(&env_path);
+    let prefix = format!("{}=", key);
+    let mut found = false;
+    let mut lines: Vec<String> = raw
+        .lines()
+        .map(|line| {
+            if line.trim_start().starts_with(&prefix) {
+                found = true;
+                format!("{}={}", key, clean)
+            } else {
+                line.to_string()
+            }
+        })
+        .collect();
+    if !found {
+        lines.push(format!("{}={}", key, clean));
+    }
+    let mut out = lines.join("\n");
+    out.push('\n');
+    let _ = fs::write(env_path, out.as_bytes());
+}
 
 fn replace_json_str(json: &str, key: &str, new_val: &str) -> Option<String> {
     let pattern = format!("\"{}\"", key);
@@ -653,6 +700,8 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
             let exists = p_path.exists();
             let raw = read_to_string_opt(&p_path);
             let profile_json = redact_profile_json(&raw);
+            let sonar_set = env_var_set(&cfg, "SONAR_TOKEN");
+            let llm_set = env_var_set(&cfg, "LLM_API_KEY");
             let home_docs = env::var("USERPROFILE")
                 .or_else(|_| env::var("HOME"))
                 .map(|h| PathBuf::from(h).join("Documents"))
@@ -660,8 +709,10 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
             let default_morning = home_docs.join("Kiln-Reports");
             let default_logs = home_docs.join("Kiln-Logs");
             let payload = format!(
-                "{{\"onboarded\":{},\"profile\":{},\"defaultMorningDir\":\"{}\",\"defaultRunLogsDir\":\"{}\"}}",
+                "{{\"onboarded\":{},\"sonarTokenSet\":{},\"llmApiKeySet\":{},\"profile\":{},\"defaultMorningDir\":\"{}\",\"defaultRunLogsDir\":\"{}\"}}",
                 exists,
+                sonar_set,
+                llm_set,
                 profile_json,
                 json_escape(&default_morning.to_string_lossy()),
                 json_escape(&default_logs.to_string_lossy())
@@ -669,11 +720,22 @@ fn handle_client(mut stream: TcpStream, cfg: Config) {
             send_response(&mut stream, "200 OK", "application/json; charset=utf-8", payload.as_bytes());
         }
         ("POST", "/api/profile") => {
+            if let Some(tok) = extract_json_str(&body_str, "sonarToken") {
+                upsert_env_key(&cfg, "SONAR_TOKEN", &tok);
+            }
+            if let Some(key) = extract_json_str(&body_str, "llmApiKey") {
+                upsert_env_key(&cfg, "LLM_API_KEY", &key);
+            }
             let runs_dir = cfg.crew_dir.join("runs");
             let _ = fs::create_dir_all(&runs_dir);
             let p_path = profile_path(&cfg);
             let existing_raw = read_to_string_opt(&p_path);
-            let merged_profile = preserve_profile_secrets(&body_str, &existing_raw);
+            let mut merged_profile = preserve_profile_secrets(&body_str, &existing_raw);
+            for env_key in ["sonarToken", "llmApiKey"] {
+                if let Some(stripped) = replace_json_str(&merged_profile, env_key, "") {
+                    merged_profile = stripped;
+                }
+            }
             match fs::write(&p_path, merged_profile.as_bytes()) {
                 Ok(_) => {
                     let synced = sync_local_dirs(&cfg, &merged_profile);

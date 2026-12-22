@@ -39,7 +39,7 @@ function launchRustDashboard() {
   }
 }
 
-requireEnv(["SONAR_TOKEN", "SONAR_PROJECT"]);
+requireEnv(["SONAR_PROJECT"]);
 mkdirSync(paths.orders, { recursive: true });
 mkdirSync(paths.checkpoints, { recursive: true });
 
@@ -74,6 +74,28 @@ process.on("SIGINT", () => { releaseLock(); process.exit(130); });
 process.on("SIGTERM", () => { releaseLock(); process.exit(143); });
 
 launchRustDashboard();
+
+async function ensureSonarToken() {
+  if (cfg.sonarToken) return;
+  const envFile = join(crewRoot, ".env");
+  const port = process.env.KILN_UI_PORT ?? "7878";
+  console.log(`SONAR_TOKEN is missing. Enter it in the GUI dashboard (http://127.0.0.1:${port}) or crew/.env — waiting...`);
+  while (!cfg.sonarToken) {
+    if (existsSync(envFile)) {
+      const match = readFileSync(envFile, "utf8").match(/^\s*SONAR_TOKEN\s*=\s*(.+)\s*$/m);
+      const val = match ? match[1].trim().replace(/^["']|["']$/g, "") : "";
+      if (val) {
+        cfg.sonarToken = val;
+        process.env.SONAR_TOKEN = val;
+        log("env.token_loaded", { key: "SONAR_TOKEN" });
+        return;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+}
+
+await ensureSonarToken();
 
 const state = loadState();
 

@@ -320,6 +320,10 @@ function buildProfileForm(prefix, prof, defaults) {
   const rememberChk = h("input", { type: "checkbox", name: "rememberMe", checked: Boolean(p.rememberMe) });
 
   const form = h("form", { id: `${prefix}-form`, className: "form-grid" },
+    h("div", { className: "field full" },
+      h("label", {}, "SonarQube Token (SONAR_TOKEN)"),
+      h("input", { className: "input mono", name: "sonarToken", type: "password", value: "", placeholder: defaults.sonarTokenSet ? "•••••••• (saved in crew/.env — leave blank to keep)" : "Paste your SonarCloud token (squ_... / sqp_...)", required: !defaults.sonarTokenSet })
+    ),
     h("div", { className: "field" }, h("label", {}, "Your Name"), h("input", { className: "input", name: "userName", value: p.userName || "", placeholder: "e.g. Hemant" })),
     h("div", { className: "field" }, h("label", {}, "Connected Email / Account"), h("input", { className: "input", name: "email", type: "email", value: p.email || "", placeholder: "you@example.com" })),
     h("div", { className: "field" }, h("label", {}, "Morning Report Delivery Method"), methodSel),
@@ -368,7 +372,7 @@ function buildProfileForm(prefix, prof, defaults) {
               }
             }
           }, "Send Test Report"),
-      h("button", { className: "btn primary", type: "submit" }, prefix === "prerun" ? "Save & Start Run" : "Save & Sync Local Paths")
+      h("button", { className: "btn primary", type: "submit" }, prefix === "prerun" ? (pendingRunAction ? "Save & Start Run" : "Save Token & Details") : "Save & Sync Local Paths")
     )
   );
 
@@ -416,6 +420,11 @@ async function loadProfile() {
   if ($("quick-email") && p?.email && !$("quick-email").value) $("quick-email").value = p.email;
   const acctCard = h("div", { className: "card" }, h("div", { className: "card-bd" }, ...buildProfileForm("acct", p, profileState)));
   $("account-form-host").replaceChildren(acctCard);
+  if (!profileState.sonarTokenSet && $("run-details-modal").classList.contains("hidden")) {
+    pendingRunAction = null;
+    $("run-details-form-host").replaceChildren(...buildProfileForm("prerun", p, profileState || {}));
+    $("run-details-modal").classList.remove("hidden");
+  }
 }
 
 /* ------------------------------------------------------- overview & report */
@@ -662,7 +671,7 @@ async function sendReportNow(overrideEmail = "") {
 let pendingRunAction = null;
 
 function launchWithDetailsCheck(runFn) {
-  if (profileState?.profile?.rememberMe) {
+  if (profileState?.profile?.rememberMe && profileState?.sonarTokenSet) {
     runFn();
     return;
   }
