@@ -34,14 +34,14 @@ set -a; . ./Kiln-Night-Shift-Crew-d8679c51/kiln/crew/.env; set +a
 node Kiln-Night-Shift-Crew-d8679c51/kiln/crew/src/main.mjs
 ```
 
-Before the night, `cd Kiln-Night-Shift-Crew-d8679c51/kiln/crew && node scripts/preflight.mjs` checks the tokens, the check commands, the licence and the dashboard. The crew can also be exercised end to end with no SonarQube project, no Tirion session and no model account: `./crew/scripts/self-test.sh` builds a throwaway repository, runs the real crew code against stand-ins and checks what happened.
+Before the night, `cd crew && node scripts/preflight.mjs` checks the tokens, the check commands, the licence and the dashboard. The crew can also be exercised end to end with no SonarQube project, no Tirion session and no model account: `./crew/scripts/self-test.sh` builds a throwaway repository, runs the real crew code against stand-ins and checks what happened.
 
 ## AI tools used
 
 - **Tirion** - the main build tool: it wrote the crew, its scripts, and every fix commit the crew made.
 - **Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`) - the agent runtime the three-agent crew runs on, with checkpointed, resumable workflow steps.
 - **SonarQube Cloud** - the judge: the issue list, the quality gate, and the before/after evidence.
-- **GLM-5.3-Flash** (OpenCode Zen) - the model route the crew ships with in `crew/.env.example` for its own fix turns.
+- **SubQ Savant 1.4** (`subq-savant-1.4-free`, OpenCode Zen) - the model used with Tirion and the Omega crew for its fix turns.
 - **Antigravity / Gemini** - the Rust control dashboard, onboarding, the colour-coded log and report diagnostics, and the verification scripts.
 
 ## What else is in this repository
