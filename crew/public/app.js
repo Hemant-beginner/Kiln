@@ -261,7 +261,7 @@ function renderDiff(summary) {
 /* --------------------------------------------------------------- rendering */
 
 const parseLine = (line) => {
-  const match = line.match(/^(\S+)\s+([a-z0-9_.]+)\s*(.*)$/i);
+  const match = line.match(/^(\S+)\s+([a-z0-9_.]+)\s*(\S.*|)$/i);
   return match ? { at: match[1], event: match[2], args: match[3] ?? "" } : { at: "", event: line, args: "" };
 };
 
