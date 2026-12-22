@@ -86,7 +86,7 @@ For a quick loop first, `RUN_ONCE=1 node crew/src/main.mjs` runs a single round;
 - `runs/morning-report.md`: the handover, and `node crew/scripts/verify-report.mjs` proves its numbers
 - `runs/gate-before.json` and the SonarQube project link below: the issue count before and after
 
-SonarQube project: `https://sonarcloud.io/dashboard?id=Hemant-beginner_Kiln`
+SonarQube project: `https://sonarcloud.io/dashboard?id=Hemant-beginner_Kiln` - public, and the quality gate on `main` **passes**: 0 bugs, 0 vulnerabilities, 0 security hotspots and 7 code smells over 7,904 lines at the 22 December 10:57 IST analysis
 Demo video: `[FILL IN: link]`
 
 ## Pull-the-Plug Test (Crash Recovery)
