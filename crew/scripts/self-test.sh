@@ -209,7 +209,7 @@ scenario_round() {
   grep -q "^fix(lib/read.js)" "$WORK/git-subjects.txt" && pass "git log has the fix commit" || fail "git log has no fix commit"
   grep -q "Number.parseInt(value, 10)" "$REPO/lib/read.js" && pass "the fix is in the file" || fail "the fix is not in the file"
   [ "$(count_refusals P01)" -ge 1 ] && pass "the security finding was refused and recorded" || fail "no P01 refusal recorded"
-  [ "$(count_refusals P02)" -ge 1 ] && pass "the behaviour-changing rule was refused" || fail "no P02 refusal recorded"
+  [[ "$(count_refusals P02)" -ge 1 ]] && pass "the behaviour-changing rule was refused" || fail "no P02 refusal recorded"
   [[ "$(count_refusals P06)" -ge 1 ]] && pass "the blocker bug was refused" || fail "no P06 refusal recorded"
   [[ "$(count_refusals P04)" -ge 1 ]] && pass "the test-file issue was refused" || fail "no P04 refusal recorded"
   [[ "$(count_refusals P05)" -ge 1 ]] && pass "the over-budget issue was refused" || fail "no P05 refusal recorded"
