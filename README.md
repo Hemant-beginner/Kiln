@@ -20,7 +20,7 @@ The quality gate is the decision point, not a report at the end: nothing stays o
 - `runs/checkpoints/` - one checkpoint per round, with `.done` markers
 - `runs/refusals.jsonl` - one row per refused issue, with its code and reason
 - `runs/morning-report.md` - what changed, what needs a person, what was refused and why
-- SonarQube Cloud project: https://sonarcloud.io/dashboard?id=Hemant-beginner_Kiln
+- SonarQube Cloud project: https://sonarcloud.io/dashboard?id=Hemant-beginner_Kiln - public, and the quality gate on `main` passes: 0 bugs, 0 vulnerabilities, 0 security hotspots and 7 code smells over 7,904 lines at the 22 December 10:57 IST analysis
 
 A restart is part of the test: kill the process mid-round, start it again, and the log shows `resume.detected ... next=<step>` before it carries on. `crew/scripts/verify-run.mjs` refuses a log shorter than six hours, so the length is checked rather than promised.
 
