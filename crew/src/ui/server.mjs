@@ -38,7 +38,7 @@ const DEMO = process.argv.includes("--demo");
 function loadEnv() {
   if (!existsSync(envFile)) return;
   for (const line of readFileSync(envFile, "utf8").split("\n")) {
-    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*([^\r\n\u2028\u2029]*)[\r\n\u2028\u2029]*$/);
     if (!match) continue;
     const [, key, raw] = match;
     if (process.env[key] === undefined) process.env[key] = raw.replace(/^["']|["']$/g, "");
