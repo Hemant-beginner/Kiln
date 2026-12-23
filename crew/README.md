@@ -87,7 +87,7 @@ For a quick loop first, `RUN_ONCE=1 node crew/src/main.mjs` runs a single round;
 - The SonarQube project link below: the gate result and the issue count on each of the six fix commits
 
 SonarQube project: `https://sonarcloud.io/dashboard?id=Hemant-beginner_Kiln` - public, and the quality gate on `main` **passes**: 0 bugs, 0 vulnerabilities, 0 security hotspots and 5 code smells over 8,129 lines, at the 23 December 08:35 IST analysis of `041673f`
-Demo video: `[FILL IN: link]`
+Demo video: https://youtu.be/UmVFou-sJAk
 
 ## Pull-the-Plug Test (Crash Recovery)
 
