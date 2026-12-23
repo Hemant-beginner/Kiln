@@ -3,6 +3,7 @@
 An overnight crew of three agents that hardens a repository while you sleep: it reads the SonarQube issue list, fixes one issue at a time with Tirion, and keeps a change only if the quality gate still passes afterwards.
 
 Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) (WeMakeDevs, 17-23 December 2026). Team Creator's Den.
+Demo video: https://youtu.be/UmVFou-sJAk
 
 **The crew lives in [`crew/`](crew). Start with [its README](crew/README.md)** - that page has the policy table, the run instructions and the evidence list.
 
