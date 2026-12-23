@@ -16,11 +16,11 @@ The quality gate is the decision point, not a report at the end: nothing stays o
 
 ## Evidence from the run
 
-- `runs/night-shift.log` - one timestamped line per event for the whole six hours, ending in a `run.ended status=completed` line
-- `runs/checkpoints/` - one checkpoint per round, with `.done` markers
-- `runs/refusals.jsonl` - one row per refused issue, with its code and reason
-- `runs/morning-report.md` - what changed, what needs a person, what was refused and why
-- SonarQube Cloud project: https://sonarcloud.io/dashboard?id=Hemant-beginner_Kiln - public, and the quality gate on `main` passes: 0 bugs, 0 vulnerabilities, 0 security hotspots and 7 code smells over 7,904 lines at the 22 December 10:57 IST analysis
+- `crew/runs/night-shift.log` - one timestamped line per event for the whole seven hours, ending in a `run.ended status=completed` line
+- `crew/runs/night-shift.jsonl` - the same run as JSON, one object per line; its `round.checkpoint` events show the Omega checkpoint before every step of every round
+- `crew/runs/refusals.jsonl` - one row per refused issue, with its code and reason
+- `crew/runs/morning-report.md` - what changed, what needs a person, what was refused and why
+- SonarQube Cloud project: https://sonarcloud.io/dashboard?id=Hemant-beginner_Kiln - public, and the quality gate on `main` passes: 0 bugs, 0 vulnerabilities, 0 security hotspots and 5 code smells over 8,129 lines, at the 23 December 08:35 IST analysis of `041673f`
 
 A restart is part of the test: kill the process mid-round, start it again, and the log shows `resume.detected ... next=<step>` before it carries on. `crew/scripts/verify-run.mjs` refuses a log shorter than six hours, so the length is checked rather than promised.
 
