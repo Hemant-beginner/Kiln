@@ -1,0 +1,279 @@
+2026-12-22T19:49:34.680Z run.started until=2026-12-23T02:49:34.678Z hours=7 model=subq-savant-1.4-free sleepMs=900000 checks=node scripts/fix-checks.mjs
+2026-12-22T19:49:34.682Z round.start round=r01
+2026-12-22T19:49:34.703Z round.checkpoint superstep=0 next=scout
+2026-12-22T19:49:36.988Z scout.triage open=7 accepted=7 refused=0 handled=0 byCode=
+2026-12-22T19:49:50.203Z scout.order issue=AaKTQwtpyNBwEFzwWBYJ file=crew/scripts/pretty-log.mjs why=Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-22T19:49:54.106Z round.checkpoint superstep=1 next=order
+2026-12-22T19:49:54.125Z round.checkpoint superstep=2 next=fixer
+2026-12-22T19:49:56.170Z fixer.tirion.start cwd=C:\Users\HP\Documents\Kiln\crew timeoutSec=900 mode=build bin=tirion
+2026-12-22T19:58:49.408Z fixer.tirion.end exitCode=0 status=completed chars=797 tokensIn=576359 tokensOut=36999
+2026-12-22T19:58:52.322Z fixer.review issue=AaKTQwtpyNBwEFzwWBYJ files=1 added=1 removed=1
+2026-12-22T19:59:04.492Z fixer.checks checks=node scripts/fix-checks.mjs:true all=true
+2026-12-22T19:59:14.147Z fixer.commit issue=AaKTQwtpyNBwEFzwWBYJ sha=f00e8d30 pushed=true
+2026-12-22T19:59:17.705Z round.checkpoint superstep=3 next=fixstate
+2026-12-22T19:59:17.936Z round.checkpoint superstep=4 next=gatekeeper
+2026-12-22T20:00:09.216Z gate.read status=OK previous=none analyzed=2026-12-22T19:59:20.000Z issue=OPEN
+2026-12-22T20:00:12.287Z gate.keep issue=AaKTQwtpyNBwEFzwWBYJ gate=OK issueStatus=still open
+2026-12-22T20:00:14.659Z round.checkpoint superstep=5 next=enforce
+2026-12-22T20:00:14.677Z round.checkpoint superstep=6 next=close
+2026-12-22T20:00:14.694Z round.close issue=AaKTQwtpyNBwEFzwWBYJ summary=round finished
+2026-12-22T20:00:14.700Z round.summary line=1. 01:30 issue AaKTQwtpyNBwEFzwWBYJ commit kept, gate OK, issue still open in SonarQube
+2026-12-22T20:00:14.712Z round.checkpoint superstep=7 next=final
+2026-12-22T20:00:14.730Z round.checkpoint superstep=8 next=
+2026-12-22T20:00:14.742Z round.end round=r01 status=succeeded output={"rounds":1,"issue":"AaKTQwtpyNBwEFzwWBYJ"}
+2026-12-22T20:00:14.749Z round.sleep round=r01 ms=900000
+2026-12-22T20:15:14.765Z round.start round=r02
+2026-12-22T20:15:14.784Z round.checkpoint superstep=0 next=scout
+2026-12-22T20:15:17.497Z scout.triage open=7 accepted=6 refused=0 handled=1 byCode=
+2026-12-22T20:15:31.109Z scout.order issue=AaKHwGqz9r-lCWx49O-u file=crew/src/config.mjs why=Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-22T20:15:35.665Z round.checkpoint superstep=1 next=order
+2026-12-22T20:15:35.677Z round.checkpoint superstep=2 next=fixer
+2026-12-22T20:15:37.765Z fixer.tirion.start cwd=C:\Users\HP\Documents\Kiln\crew timeoutSec=900 mode=build bin=tirion
+2026-12-22T20:27:57.745Z fixer.tirion.end exitCode=0 status=completed chars=957 tokensIn=1651624 tokensOut=48595
+2026-12-22T20:28:01.560Z fixer.review issue=AaKHwGqz9r-lCWx49O-u files=1 added=1 removed=1
+2026-12-22T20:28:14.495Z fixer.checks checks=node scripts/fix-checks.mjs:true all=true
+2026-12-22T20:28:23.018Z fixer.commit issue=AaKHwGqz9r-lCWx49O-u sha=9541308b pushed=true
+2026-12-22T20:28:26.699Z round.checkpoint superstep=3 next=fixstate
+2026-12-22T20:28:26.924Z round.checkpoint superstep=4 next=gatekeeper
+2026-12-22T20:29:01.256Z gate.read status=OK previous=OK analyzed=2026-12-22T20:28:27.000Z issue=OPEN
+2026-12-22T20:29:04.136Z gate.keep issue=AaKHwGqz9r-lCWx49O-u gate=OK issueStatus=still open
+2026-12-22T20:29:06.987Z round.checkpoint superstep=5 next=enforce
+2026-12-22T20:29:07.001Z round.checkpoint superstep=6 next=close
+2026-12-22T20:29:07.013Z round.close issue=AaKHwGqz9r-lCWx49O-u summary=round finished
+2026-12-22T20:29:07.016Z round.summary line=2. 01:59 issue AaKHwGqz9r-lCWx49O-u commit kept, gate OK, issue still open in SonarQube
+2026-12-22T20:29:07.024Z round.checkpoint superstep=7 next=final
+2026-12-22T20:29:07.034Z round.checkpoint superstep=8 next=
+2026-12-22T20:29:07.039Z round.end round=r02 status=succeeded output={"rounds":2,"issue":"AaKHwGqz9r-lCWx49O-u"}
+2026-12-22T20:29:07.045Z round.sleep round=r02 ms=900000
+2026-12-22T20:44:07.050Z round.start round=r03
+2026-12-22T20:44:07.065Z round.checkpoint superstep=0 next=scout
+2026-12-22T20:44:10.184Z scout.triage open=6 accepted=4 refused=0 handled=2 byCode=
+2026-12-22T20:44:18.478Z scout.order issue=AaKbWBc4PPFt1HSRj9Xs file=crew/src/main.mjs why=Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-22T20:44:21.526Z round.checkpoint superstep=1 next=order
+2026-12-22T20:44:21.539Z round.checkpoint superstep=2 next=fixer
+2026-12-22T20:44:23.726Z fixer.tirion.start cwd=C:\Users\HP\Documents\Kiln\crew timeoutSec=900 mode=build bin=tirion
+2026-12-22T20:49:40.267Z fixer.tirion.end exitCode=0 status=completed chars=558 tokensIn=314792 tokensOut=25297
+2026-12-22T20:49:43.329Z fixer.review issue=AaKbWBc4PPFt1HSRj9Xs files=1 added=1 removed=1
+2026-12-22T20:49:56.574Z fixer.checks checks=node scripts/fix-checks.mjs:true all=true
+2026-12-22T20:50:05.193Z fixer.commit issue=AaKbWBc4PPFt1HSRj9Xs sha=c668216a pushed=true
+2026-12-22T20:50:08.793Z round.checkpoint superstep=3 next=fixstate
+2026-12-22T20:50:09.053Z round.checkpoint superstep=4 next=gatekeeper
+2026-12-22T20:50:44.187Z gate.read status=OK previous=OK analyzed=2026-12-22T20:50:09.000Z issue=CLOSED
+2026-12-22T20:50:46.963Z gate.keep issue=AaKbWBc4PPFt1HSRj9Xs gate=OK issueStatus=closed
+2026-12-22T20:50:49.722Z round.checkpoint superstep=5 next=enforce
+2026-12-22T20:50:49.739Z round.checkpoint superstep=6 next=close
+2026-12-22T20:50:49.752Z round.close issue=AaKbWBc4PPFt1HSRj9Xs summary=round finished
+2026-12-22T20:50:49.756Z round.summary line=3. 02:20 issue AaKbWBc4PPFt1HSRj9Xs fixed and closed in SonarQube, checks passed, gate OK, commit kept
+2026-12-22T20:50:49.767Z round.checkpoint superstep=7 next=final
+2026-12-22T20:50:49.778Z round.checkpoint superstep=8 next=
+2026-12-22T20:50:49.784Z round.end round=r03 status=succeeded output={"rounds":3,"issue":"AaKbWBc4PPFt1HSRj9Xs"}
+2026-12-22T20:50:49.789Z round.sleep round=r03 ms=900000
+2026-12-22T21:05:49.798Z round.start round=r04
+2026-12-22T21:05:49.815Z round.checkpoint superstep=0 next=scout
+2026-12-22T21:05:53.630Z scout.triage open=5 accepted=3 refused=0 handled=2 byCode=
+2026-12-22T21:06:06.438Z scout.order issue=AaKTQwt4yNBwEFzwWBYW file=crew/public/app.js why=Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-22T21:06:09.907Z round.checkpoint superstep=1 next=order
+2026-12-22T21:06:09.926Z round.checkpoint superstep=2 next=fixer
+2026-12-22T21:06:11.876Z fixer.tirion.start cwd=C:\Users\HP\Documents\Kiln\crew timeoutSec=900 mode=build bin=tirion
+2026-12-22T21:15:18.245Z fixer.tirion.end exitCode=0 status=completed chars=599 tokensIn=948481 tokensOut=34393
+2026-12-22T21:15:20.631Z fixer.review issue=AaKTQwt4yNBwEFzwWBYW files=1 added=1 removed=1
+2026-12-22T21:15:33.424Z fixer.checks checks=node scripts/fix-checks.mjs:true all=true
+2026-12-22T21:15:42.943Z fixer.commit issue=AaKTQwt4yNBwEFzwWBYW sha=b6ebd59e pushed=true
+2026-12-22T21:15:46.237Z round.checkpoint superstep=3 next=fixstate
+2026-12-22T21:15:46.467Z round.checkpoint superstep=4 next=gatekeeper
+2026-12-22T21:16:38.333Z gate.read status=OK previous=OK analyzed=2026-12-22T21:15:47.000Z issue=OPEN
+2026-12-22T21:16:42.262Z gate.keep issue=AaKTQwt4yNBwEFzwWBYW gate=OK issueStatus=still open
+2026-12-22T21:16:44.918Z round.checkpoint superstep=5 next=enforce
+2026-12-22T21:16:44.951Z round.checkpoint superstep=6 next=close
+2026-12-22T21:16:44.976Z round.close issue=AaKTQwt4yNBwEFzwWBYW summary=round finished
+2026-12-22T21:16:44.983Z round.summary line=4. 02:46 issue AaKTQwt4yNBwEFzwWBYW commit kept, gate OK, issue still open in SonarQube
+2026-12-22T21:16:45.000Z round.checkpoint superstep=7 next=final
+2026-12-22T21:16:45.043Z round.checkpoint superstep=8 next=
+2026-12-22T21:16:45.058Z round.end round=r04 status=succeeded output={"rounds":4,"issue":"AaKTQwt4yNBwEFzwWBYW"}
+2026-12-22T21:16:45.077Z round.sleep round=r04 ms=900000
+2026-12-22T21:31:45.097Z round.start round=r05
+2026-12-22T21:31:45.112Z round.checkpoint superstep=0 next=scout
+2026-12-22T21:31:47.740Z scout.triage open=5 accepted=2 refused=0 handled=3 byCode=
+2026-12-22T21:31:59.212Z scout.order issue=AaKTQwtbyNBwEFzwWBYI file=crew/src/ui/server.mjs why=Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-22T21:32:05.270Z round.checkpoint superstep=1 next=order
+2026-12-22T21:32:05.283Z round.checkpoint superstep=2 next=fixer
+2026-12-22T21:32:08.703Z fixer.tirion.start cwd=C:\Users\HP\Documents\Kiln\crew timeoutSec=900 mode=build bin=tirion
+2026-12-22T21:45:10.976Z fixer.tirion.end exitCode=0 status=completed chars=639 tokensIn=2026038 tokensOut=37191
+2026-12-22T21:45:15.432Z fixer.review issue=AaKTQwtbyNBwEFzwWBYI files=1 added=24 removed=1
+2026-12-22T21:45:30.090Z fixer.checks checks=node scripts/fix-checks.mjs:true all=true
+2026-12-22T21:45:39.509Z fixer.commit issue=AaKTQwtbyNBwEFzwWBYI sha=cf532424 pushed=true
+2026-12-22T21:45:42.130Z round.checkpoint superstep=3 next=fixstate
+2026-12-22T21:45:42.488Z round.checkpoint superstep=4 next=gatekeeper
+2026-12-22T21:46:17.009Z gate.read status=OK previous=OK analyzed=2026-12-22T21:45:44.000Z issue=OPEN
+2026-12-22T21:46:19.708Z gate.keep issue=AaKTQwtbyNBwEFzwWBYI gate=OK issueStatus=still open
+2026-12-22T21:46:21.554Z round.checkpoint superstep=5 next=enforce
+2026-12-22T21:46:21.579Z round.checkpoint superstep=6 next=close
+2026-12-22T21:46:21.612Z round.close issue=AaKTQwtbyNBwEFzwWBYI summary=round finished
+2026-12-22T21:46:21.617Z round.summary line=5. 03:16 issue AaKTQwtbyNBwEFzwWBYI commit kept, gate OK, issue still open in SonarQube
+2026-12-22T21:46:21.637Z round.checkpoint superstep=7 next=final
+2026-12-22T21:46:21.660Z round.checkpoint superstep=8 next=
+2026-12-22T21:46:21.666Z round.end round=r05 status=succeeded output={"rounds":5,"issue":"AaKTQwtbyNBwEFzwWBYI"}
+2026-12-22T21:46:21.674Z round.sleep round=r05 ms=900000
+2026-12-22T22:01:21.698Z round.start round=r06
+2026-12-22T22:01:21.713Z round.checkpoint superstep=0 next=scout
+2026-12-22T22:01:25.599Z scout.triage open=5 accepted=1 refused=0 handled=4 byCode=
+2026-12-22T22:01:37.490Z scout.order issue=AaKTQwtbyNBwEFzwWBYH file=crew/src/ui/server.mjs why=Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-22T22:01:40.826Z round.checkpoint superstep=1 next=order
+2026-12-22T22:01:40.842Z round.checkpoint superstep=2 next=fixer
+2026-12-22T22:01:42.930Z fixer.tirion.start cwd=C:\Users\HP\Documents\Kiln\crew timeoutSec=900 mode=build bin=tirion
+2026-12-22T22:14:05.560Z fixer.tirion.end exitCode=0 status=completed chars=591 tokensIn=1480119 tokensOut=37777
+2026-12-22T22:14:09.604Z fixer.review issue=AaKTQwtbyNBwEFzwWBYH files=1 added=1 removed=1
+2026-12-22T22:14:23.039Z fixer.checks checks=node scripts/fix-checks.mjs:true all=true
+2026-12-22T22:14:34.127Z fixer.commit issue=AaKTQwtbyNBwEFzwWBYH sha=1bca7d71 pushed=true
+2026-12-22T22:14:40.543Z round.checkpoint superstep=3 next=fixstate
+2026-12-22T22:14:40.767Z round.checkpoint superstep=4 next=gatekeeper
+2026-12-22T22:15:16.110Z gate.read status=OK previous=OK analyzed=2026-12-22T22:14:39.000Z issue=OPEN
+2026-12-22T22:15:19.359Z gate.keep issue=AaKTQwtbyNBwEFzwWBYH gate=OK issueStatus=still open
+2026-12-22T22:15:21.360Z round.checkpoint superstep=5 next=enforce
+2026-12-22T22:15:21.374Z round.checkpoint superstep=6 next=close
+2026-12-22T22:15:21.387Z round.close issue=AaKTQwtbyNBwEFzwWBYH summary=round finished
+2026-12-22T22:15:21.392Z round.summary line=6. 03:45 issue AaKTQwtbyNBwEFzwWBYH commit kept, gate OK, issue still open in SonarQube
+2026-12-22T22:15:21.402Z round.checkpoint superstep=7 next=final
+2026-12-22T22:15:21.412Z round.checkpoint superstep=8 next=
+2026-12-22T22:15:21.416Z round.end round=r06 status=succeeded output={"rounds":6,"issue":"AaKTQwtbyNBwEFzwWBYH"}
+2026-12-22T22:15:21.422Z round.sleep round=r06 ms=900000
+2026-12-22T22:30:21.440Z round.start round=r07
+2026-12-22T22:30:21.451Z round.checkpoint superstep=0 next=scout
+2026-12-22T22:30:23.978Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-22T22:30:29.294Z round.checkpoint superstep=1 next=order
+2026-12-22T22:30:29.322Z round.checkpoint superstep=2 next=
+2026-12-22T22:30:29.334Z round.quiet round=r07 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-22T22:30:29.338Z round.summary line=7. 04:00 triage nothing left to fix tonight, no commit
+2026-12-22T22:30:29.344Z round.sleep round=r07 ms=900000
+2026-12-22T22:45:29.359Z round.start round=r08
+2026-12-22T22:45:29.373Z round.checkpoint superstep=0 next=scout
+2026-12-22T22:45:32.623Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-22T22:45:37.343Z round.checkpoint superstep=1 next=order
+2026-12-22T22:45:37.366Z round.checkpoint superstep=2 next=
+2026-12-22T22:45:37.372Z round.quiet round=r08 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-22T22:45:37.376Z round.summary line=8. 04:15 triage nothing left to fix tonight, no commit
+2026-12-22T22:45:37.382Z round.sleep round=r08 ms=900000
+2026-12-22T23:00:37.394Z round.start round=r09
+2026-12-22T23:00:37.409Z round.checkpoint superstep=0 next=scout
+2026-12-22T23:00:40.395Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-22T23:00:43.783Z round.checkpoint superstep=1 next=order
+2026-12-22T23:00:43.806Z round.checkpoint superstep=2 next=
+2026-12-22T23:00:43.815Z round.quiet round=r09 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-22T23:00:43.818Z round.summary line=9. 04:30 triage nothing left to fix tonight, no commit
+2026-12-22T23:00:43.824Z round.sleep round=r09 ms=900000
+2026-12-22T23:15:43.832Z round.start round=r10
+2026-12-22T23:15:43.847Z round.checkpoint superstep=0 next=scout
+2026-12-22T23:15:47.755Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-22T23:15:53.745Z round.checkpoint superstep=1 next=order
+2026-12-22T23:15:53.796Z round.checkpoint superstep=2 next=
+2026-12-22T23:15:53.807Z round.quiet round=r10 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-22T23:15:53.812Z round.summary line=10. 04:45 triage nothing left to fix tonight, no commit
+2026-12-22T23:15:53.825Z round.sleep round=r10 ms=900000
+2026-12-22T23:30:53.832Z round.start round=r11
+2026-12-22T23:30:53.847Z round.checkpoint superstep=0 next=scout
+2026-12-22T23:30:57.066Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-22T23:31:02.596Z round.checkpoint superstep=1 next=order
+2026-12-22T23:31:02.621Z round.checkpoint superstep=2 next=
+2026-12-22T23:31:02.634Z round.quiet round=r11 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-22T23:31:02.637Z round.summary line=11. 05:01 triage nothing left to fix tonight, no commit
+2026-12-22T23:31:02.642Z round.sleep round=r11 ms=900000
+2026-12-22T23:46:02.652Z round.start round=r12
+2026-12-22T23:46:02.726Z round.checkpoint superstep=0 next=scout
+2026-12-22T23:46:05.878Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-22T23:46:09.249Z round.checkpoint superstep=1 next=order
+2026-12-22T23:46:09.296Z round.checkpoint superstep=2 next=
+2026-12-22T23:46:09.307Z round.quiet round=r12 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-22T23:46:09.312Z round.summary line=12. 05:16 triage nothing left to fix tonight, no commit
+2026-12-22T23:46:09.318Z round.sleep round=r12 ms=900000
+2026-12-23T00:01:09.335Z round.start round=r13
+2026-12-23T00:01:09.353Z round.checkpoint superstep=0 next=scout
+2026-12-23T00:01:12.498Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-23T00:01:16.107Z round.checkpoint superstep=1 next=order
+2026-12-23T00:01:16.130Z round.checkpoint superstep=2 next=
+2026-12-23T00:01:16.143Z round.quiet round=r13 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-23T00:01:16.151Z round.summary line=13. 05:31 triage nothing left to fix tonight, no commit
+2026-12-23T00:01:16.160Z round.sleep round=r13 ms=900000
+2026-12-23T00:16:16.174Z round.start round=r14
+2026-12-23T00:16:16.188Z round.checkpoint superstep=0 next=scout
+2026-12-23T00:16:19.951Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-23T00:16:25.485Z round.checkpoint superstep=1 next=order
+2026-12-23T00:16:25.510Z round.checkpoint superstep=2 next=
+2026-12-23T00:16:25.519Z round.quiet round=r14 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-23T00:16:25.523Z round.summary line=14. 05:46 triage nothing left to fix tonight, no commit
+2026-12-23T00:16:25.527Z round.sleep round=r14 ms=900000
+2026-12-23T00:31:25.535Z round.start round=r15
+2026-12-23T00:31:25.547Z round.checkpoint superstep=0 next=scout
+2026-12-23T00:31:28.347Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-23T00:31:33.373Z round.checkpoint superstep=1 next=order
+2026-12-23T00:31:33.398Z round.checkpoint superstep=2 next=
+2026-12-23T00:31:33.408Z round.quiet round=r15 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-23T00:31:33.412Z round.summary line=15. 06:01 triage nothing left to fix tonight, no commit
+2026-12-23T00:31:33.421Z round.sleep round=r15 ms=900000
+2026-12-23T00:46:33.431Z round.start round=r16
+2026-12-23T00:46:33.445Z round.checkpoint superstep=0 next=scout
+2026-12-23T00:46:36.319Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-23T00:46:41.095Z round.checkpoint superstep=1 next=order
+2026-12-23T00:46:41.127Z round.checkpoint superstep=2 next=
+2026-12-23T00:46:41.139Z round.quiet round=r16 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-23T00:46:41.146Z round.summary line=16. 06:16 triage nothing left to fix tonight, no commit
+2026-12-23T00:46:41.155Z round.sleep round=r16 ms=900000
+2026-12-23T01:01:41.159Z round.start round=r17
+2026-12-23T01:01:41.171Z round.checkpoint superstep=0 next=scout
+2026-12-23T01:01:44.666Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-23T01:01:49.707Z round.checkpoint superstep=1 next=order
+2026-12-23T01:01:49.731Z round.checkpoint superstep=2 next=
+2026-12-23T01:01:49.738Z round.quiet round=r17 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-23T01:01:49.741Z round.summary line=17. 06:31 triage nothing left to fix tonight, no commit
+2026-12-23T01:01:49.749Z round.sleep round=r17 ms=900000
+2026-12-23T01:16:49.761Z round.start round=r18
+2026-12-23T01:16:49.774Z round.checkpoint superstep=0 next=scout
+2026-12-23T01:16:53.297Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-23T01:17:01.194Z round.checkpoint superstep=1 next=order
+2026-12-23T01:17:01.218Z round.checkpoint superstep=2 next=
+2026-12-23T01:17:01.226Z round.quiet round=r18 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-23T01:17:01.229Z round.summary line=18. 06:47 triage nothing left to fix tonight, no commit
+2026-12-23T01:17:01.239Z round.sleep round=r18 ms=900000
+2026-12-23T01:32:01.258Z round.start round=r19
+2026-12-23T01:32:01.275Z round.checkpoint superstep=0 next=scout
+2026-12-23T01:32:04.241Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-23T01:32:07.910Z round.checkpoint superstep=1 next=order
+2026-12-23T01:32:07.931Z round.checkpoint superstep=2 next=
+2026-12-23T01:32:07.938Z round.quiet round=r19 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-23T01:32:07.941Z round.summary line=19. 07:02 triage nothing left to fix tonight, no commit
+2026-12-23T01:32:07.946Z round.sleep round=r19 ms=900000
+2026-12-23T01:47:07.956Z round.start round=r20
+2026-12-23T01:47:07.970Z round.checkpoint superstep=0 next=scout
+2026-12-23T01:47:11.288Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-23T01:47:19.204Z round.checkpoint superstep=1 next=order
+2026-12-23T01:47:19.226Z round.checkpoint superstep=2 next=
+2026-12-23T01:47:19.233Z round.quiet round=r20 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-23T01:47:19.238Z round.summary line=20. 07:17 triage nothing left to fix tonight, no commit
+2026-12-23T01:47:19.244Z round.sleep round=r20 ms=900000
+2026-12-23T02:02:19.258Z round.start round=r21
+2026-12-23T02:02:19.274Z round.checkpoint superstep=0 next=scout
+2026-12-23T02:02:23.154Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-23T02:02:28.743Z round.checkpoint superstep=1 next=order
+2026-12-23T02:02:28.766Z round.checkpoint superstep=2 next=
+2026-12-23T02:02:28.774Z round.quiet round=r21 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-23T02:02:28.777Z round.summary line=21. 07:32 triage nothing left to fix tonight, no commit
+2026-12-23T02:02:28.782Z round.sleep round=r21 ms=900000
+2026-12-23T02:17:28.800Z round.start round=r22
+2026-12-23T02:17:28.818Z round.checkpoint superstep=0 next=scout
+2026-12-23T02:17:32.152Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-23T02:17:37.879Z round.checkpoint superstep=1 next=order
+2026-12-23T02:17:37.911Z round.checkpoint superstep=2 next=
+2026-12-23T02:17:37.918Z round.quiet round=r22 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-23T02:17:37.921Z round.summary line=22. 07:47 triage nothing left to fix tonight, no commit
+2026-12-23T02:17:37.927Z round.sleep round=r22 ms=900000
+2026-12-23T02:32:37.941Z round.start round=r23
+2026-12-23T02:32:37.953Z round.checkpoint superstep=0 next=scout
+2026-12-23T02:32:40.841Z scout.triage open=5 accepted=0 refused=0 handled=5 byCode=
+2026-12-23T02:32:45.680Z round.checkpoint superstep=1 next=order
+2026-12-23T02:32:45.703Z round.checkpoint superstep=2 next=
+2026-12-23T02:32:45.717Z round.quiet round=r23 reason=the work order on disk is from r06, not this one: the Scout did not write a new order
+2026-12-23T02:32:45.725Z round.summary line=23. 08:02 triage nothing left to fix tonight, no commit
+2026-12-23T02:32:45.741Z round.sleep round=r23 ms=900000
+2026-12-23T02:47:45.751Z run.skipped_insufficient_time nextRound=r24 remainingMs=108928 estimatedRoundMs=190901 reason=insufficient remaining time to finish another round; waiting until window end
+2026-12-23T02:49:34.723Z report.written path=C:\Users\HP\Documents\Kiln\crew\runs\morning-report.md fixed=6 reverted=0 refusals=0
+2026-12-23T02:49:34.753Z report.delivered ok=true method=local detail=synced
+2026-12-23T02:49:34.760Z run.ended until=2026-12-23T02:49:34.678Z rounds=23 status=completed

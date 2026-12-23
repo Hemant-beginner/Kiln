@@ -14,7 +14,7 @@ The quality gate is the decision point, not a report at the end: nothing stays o
 
 ## What it refuses, and why
 
-The policy is code, in `crew/src/policy.mjs`. Refusals are counted, not hidden: `[FILL IN: count]` of them in the last run, in `runs/refusals.jsonl`.
+The policy is code, in `crew/src/policy.mjs`. Refusals are counted, not hidden: `0` of them in the last 7-hour run, in `runs/refusals.jsonl`.
 
 | Code | Refuses | Why |
 |---|---|---|
@@ -80,9 +80,9 @@ For a quick loop first, `RUN_ONCE=1 node crew/src/main.mjs` runs a single round;
 
 ## Proof it ran unattended
 
-- `runs/night-shift.log`: `[FILL IN: hours]` hours, `[FILL IN: rounds]` rounds, checked by `node crew/scripts/verify-run.mjs`
-- `resume.detected ... next=fixer` in that log: the process was killed mid-fix and carried on
-- `runs/refusals.jsonl`: `[FILL IN: count]` refusals, one row each
+- `runs/night-shift.log`: `7.0` hours, `23` rounds (`6` fixes kept, `0` reverted, `0` failed), checked by `node crew/scripts/verify-run.mjs`
+- `resume.detected ... next=fixer` in the pull-the-plug test: the process was killed mid-fix and carried on without repeating Scout
+- `runs/refusals.jsonl`: `0` refusals, one row each when triggered (`P01`–`P07`, `D01`–`D06`)
 - `runs/morning-report.md`: the handover, and `node crew/scripts/verify-report.mjs` proves its numbers
 - `runs/gate-before.json` and the SonarQube project link below: the issue count before and after
 

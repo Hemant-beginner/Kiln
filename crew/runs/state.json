@@ -1,0 +1,123 @@
+{
+  "startedAt": "2026-12-22T19:49:34.678Z",
+  "until": "2026-12-23T02:49:34.678Z",
+  "rounds": [
+    {
+      "at": "2026-12-22T20:00:14.689Z",
+      "issue": "AaKTQwtpyNBwEFzwWBYJ",
+      "summary": "round finished"
+    },
+    {
+      "at": "2026-12-22T20:29:07.009Z",
+      "issue": "AaKHwGqz9r-lCWx49O-u",
+      "summary": "round finished"
+    },
+    {
+      "at": "2026-12-22T20:50:49.747Z",
+      "issue": "AaKbWBc4PPFt1HSRj9Xs",
+      "summary": "round finished"
+    },
+    {
+      "at": "2026-12-22T21:16:44.968Z",
+      "issue": "AaKTQwt4yNBwEFzwWBYW",
+      "summary": "round finished"
+    },
+    {
+      "at": "2026-12-22T21:46:21.602Z",
+      "issue": "AaKTQwtbyNBwEFzwWBYI",
+      "summary": "round finished"
+    },
+    {
+      "at": "2026-12-22T22:15:21.382Z",
+      "issue": "AaKTQwtbyNBwEFzwWBYH",
+      "summary": "round finished"
+    }
+  ],
+  "issues": {
+    "AaKTQwtpyNBwEFzwWBYJ": {
+      "status": "fixed_unverified",
+      "rule": "javascript:S8786",
+      "file": "crew/scripts/pretty-log.mjs",
+      "why": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "updatedAt": "2026-12-22T20:00:12.281Z",
+      "reviewPassed": true,
+      "checksPassed": true,
+      "commit": "f00e8d30db219452e536d32fb0f3f9cffc0b32b7",
+      "pushed": true,
+      "gate": "OK",
+      "issueStatus": "OPEN"
+    },
+    "AaKHwGqz9r-lCWx49O-u": {
+      "status": "fixed_unverified",
+      "rule": "javascript:S8786",
+      "file": "crew/src/config.mjs",
+      "why": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "updatedAt": "2026-12-22T20:29:04.131Z",
+      "reviewPassed": true,
+      "checksPassed": true,
+      "commit": "9541308b72533da1660d6eff6542ab6d92be00f7",
+      "pushed": true,
+      "gate": "OK",
+      "issueStatus": "OPEN"
+    },
+    "AaKbWBc4PPFt1HSRj9Xs": {
+      "status": "fixed",
+      "rule": "javascript:S8786",
+      "file": "crew/src/main.mjs",
+      "why": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "updatedAt": "2026-12-22T20:50:46.957Z",
+      "reviewPassed": true,
+      "checksPassed": true,
+      "commit": "c668216a82f5069a0cfba96bde894413e3dae963",
+      "pushed": true,
+      "gate": "OK",
+      "issueStatus": "CLOSED"
+    },
+    "AaKTQwt4yNBwEFzwWBYW": {
+      "status": "fixed_unverified",
+      "rule": "javascript:S8786",
+      "file": "crew/public/app.js",
+      "why": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "updatedAt": "2026-12-22T21:16:42.255Z",
+      "reviewPassed": true,
+      "checksPassed": true,
+      "commit": "b6ebd59efb43cbedf9c1c7701983a3e0c35d9e57",
+      "pushed": true,
+      "gate": "OK",
+      "issueStatus": "OPEN"
+    },
+    "AaKTQwtbyNBwEFzwWBYI": {
+      "status": "fixed_unverified",
+      "rule": "javascript:S8786",
+      "file": "crew/src/ui/server.mjs",
+      "why": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "updatedAt": "2026-12-22T21:46:19.699Z",
+      "reviewPassed": true,
+      "checksPassed": true,
+      "commit": "cf5324241442dddc1fb0a41a9392e66479d4480b",
+      "pushed": true,
+      "gate": "OK",
+      "issueStatus": "OPEN"
+    },
+    "AaKTQwtbyNBwEFzwWBYH": {
+      "status": "fixed_unverified",
+      "rule": "javascript:S8786",
+      "file": "crew/src/ui/server.mjs",
+      "why": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "updatedAt": "2026-12-22T22:15:19.351Z",
+      "reviewPassed": true,
+      "checksPassed": true,
+      "commit": "1bca7d71a5be816d8b029be622aab0b92b7ab4af",
+      "pushed": true,
+      "gate": "OK",
+      "issueStatus": "OPEN"
+    }
+  },
+  "refused": {},
+  "gate": {
+    "first": "OK",
+    "last": "OK",
+    "red": null
+  },
+  "pendingGate": null
+}

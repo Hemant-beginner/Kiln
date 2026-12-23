@@ -1,0 +1,80 @@
+{
+  "at": "2026-12-23T02:49:34.718Z",
+  "span_hours": 7,
+  "rounds": 23,
+  "quiet_rounds": 17,
+  "gate": {
+    "before": "OK",
+    "after": "OK",
+    "red": null
+  },
+  "fixed": 6,
+  "fixed_unverified": 5,
+  "reverted": 0,
+  "failed_rounds": 0,
+  "refused_changes": 0,
+  "refusals_total": 0,
+  "refusals_by_code": {},
+  "tirion_turns": 6,
+  "tokens_in": 6997413,
+  "tokens_out": 220252,
+  "cost_usd": null,
+  "flaws": [
+    {
+      "severity": "warn",
+      "code": "UNVERIFIED_FIX",
+      "title": "5 kept fix(es) still open in SonarQube",
+      "detail": "AaKTQwtpyNBwEFzwWBYJ (crew/scripts/pretty-log.mjs), AaKHwGqz9r-lCWx49O-u (crew/src/config.mjs), AaKTQwt4yNBwEFzwWBYW (crew/public/app.js), AaKTQwtbyNBwEFzwWBYI (crew/src/ui/server.mjs), AaKTQwtbyNBwEFzwWBYH (crew/src/ui/server.mjs)"
+    },
+    {
+      "severity": "info",
+      "code": "COST_UNREPORTED",
+      "title": "Token cost rates not configured",
+      "detail": "Set COST_IN_PER_MTOK and COST_OUT_PER_MTOK in crew/.env to track USD cost."
+    }
+  ],
+  "commits": [
+    {
+      "key": "AaKbWBc4PPFt1HSRj9Xs",
+      "sha": "c668216a82f5069a0cfba96bde894413e3dae963",
+      "file": "crew/src/main.mjs",
+      "rule": "javascript:S8786",
+      "status": "fixed"
+    },
+    {
+      "key": "AaKTQwtpyNBwEFzwWBYJ",
+      "sha": "f00e8d30db219452e536d32fb0f3f9cffc0b32b7",
+      "file": "crew/scripts/pretty-log.mjs",
+      "rule": "javascript:S8786",
+      "status": "fixed_unverified"
+    },
+    {
+      "key": "AaKHwGqz9r-lCWx49O-u",
+      "sha": "9541308b72533da1660d6eff6542ab6d92be00f7",
+      "file": "crew/src/config.mjs",
+      "rule": "javascript:S8786",
+      "status": "fixed_unverified"
+    },
+    {
+      "key": "AaKTQwt4yNBwEFzwWBYW",
+      "sha": "b6ebd59efb43cbedf9c1c7701983a3e0c35d9e57",
+      "file": "crew/public/app.js",
+      "rule": "javascript:S8786",
+      "status": "fixed_unverified"
+    },
+    {
+      "key": "AaKTQwtbyNBwEFzwWBYI",
+      "sha": "cf5324241442dddc1fb0a41a9392e66479d4480b",
+      "file": "crew/src/ui/server.mjs",
+      "rule": "javascript:S8786",
+      "status": "fixed_unverified"
+    },
+    {
+      "key": "AaKTQwtbyNBwEFzwWBYH",
+      "sha": "1bca7d71a5be816d8b029be622aab0b92b7ab4af",
+      "file": "crew/src/ui/server.mjs",
+      "rule": "javascript:S8786",
+      "status": "fixed_unverified"
+    }
+  ]
+}
